@@ -73,6 +73,26 @@ app.config["FORM_SUBMISSION_LOG_PATH"] = os.environ.get(
 
 CANONICAL_BASE = "https://kyanitelabs.tech"
 PUENTEWORKS_URL = "https://puenteworks.com"
+# Paid booking page for the agent Setup Hour. It is a PuenteWorks event on
+# Cal.com: payment is collected there at booking, not on this site.
+SETUP_HOUR_URL = "https://cal.com/puenteworks/owner-ai-setup-hour"
+# Offers a visitor can name on the intake form (?offer=<slug>). The slug is
+# recorded with the request so a sale can be traced back to the page that
+# produced it. Anything else falls back to the general implementation offer.
+INTAKE_OFFERS = {
+    "agent-setup": "Done-for-you agent setup ($499)",
+    "agent-team": "Agent team build ($2,500)",
+    "care-plan": "Care plan ($149 a month)",
+    "custom-plugin": "Custom Hermes plugin (from $1,500)",
+    "fine-tuning": "Custom fine-tuning (no fixed price yet)",
+}
+INTAKE_OFFERS_ES = {
+    "agent-setup": "Instalación del agente hecha por nosotros ($499)",
+    "agent-team": "Equipo de agentes ($2,500)",
+    "care-plan": "Plan de mantenimiento ($149 al mes)",
+    "custom-plugin": "Plugin de Hermes a medida (desde $1,500)",
+    "fine-tuning": "Fine-tuning a medida (todavía sin precio fijo)",
+}
 app.config["NEWSLETTER_PUBLIC_BASE_URL"] = os.environ.get("NEWSLETTER_PUBLIC_BASE_URL", CANONICAL_BASE)
 ROBOTS_INDEX_DIRECTIVE = "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
 INDEXNOW_KEY = "a4b0d2c3f1e94887a256c44b9e2c6f10"
@@ -3635,7 +3655,6 @@ LANDING_ES_REPLACEMENTS = {
     'Every plugin is listed in the Hermes Agent plugin catalog. Browse it from Hermes with': 'Todos están en el catálogo de plugins de Hermes Agent. Explóralo desde Hermes con',
     'Catalog entry': 'Entrada del catálogo',
     'Need a hand?': '¿Necesitas ayuda?',
-    'Want one set up on your machine, or a plugin built for your workflow?': '¿Quieres uno instalado en tu máquina, o un plugin hecho para tu flujo de trabajo?',
     'Local video editing for your agent: trim, caption, reformat and check quality with FFmpeg.': 'Edición de video local para tu agente: recorta, subtitula, cambia formato y revisa calidad con FFmpeg.',
     'Calibrated time estimates on the Kanban board. Each finished run feeds the next estimate.': 'Estimaciones de tiempo calibradas en el tablero Kanban. Cada ejecución terminada alimenta la siguiente estimación.',
     'One queue of everything blocked on you: agent prompts, blocked cards and chats that ask you something.': 'Una cola de todo lo que espera por ti: preguntas de agentes, tarjetas bloqueadas y chats que te piden algo.',
@@ -3837,7 +3856,115 @@ EXTRA_ES_REPLACEMENTS = {
     "This gives Kyanite enough context to decide whether the request fits: open-source tools, build workflows, MCP systems, media pipelines, localization QA, and learning diagnostics.": "Esto da a Kyanite suficiente contexto para decidir si el pedido encaja: herramientas open source, flujos de construccion, sistemas MCP, pipelines de medios, QA de localizacion y diagnosticos de aprendizaje.",
 }
 
-SPANISH_REPLACEMENTS = {**COMMON_ES_REPLACEMENTS, **LANDING_ES_REPLACEMENTS, **EXTRA_ES_REPLACEMENTS}
+# Agent setup page (/hermes-setup), its price card on /implementation and the
+# homepage card. Short strings are anchored on their tags so they cannot
+# rewrite the same words inside a blog post.
+SETUP_ES_REPLACEMENTS = {
+    "Hermes Agent and OpenClaw Setup at a Fixed Price — KyaniteLabs": "Instalación de Hermes Agent y OpenClaw a precio fijo — KyaniteLabs",
+    "Fixed-price setup for Hermes Agent and OpenClaw on a machine you own: a live Setup Hour for $175, done-for-you setup for $499, or an agent team build for $2,500.": "Instalación a precio fijo de Hermes Agent y OpenClaw en una máquina tuya: una Hora de Instalación en vivo por $175, instalación hecha por nosotros por $499, o un equipo de agentes por $2,500.",
+    "Your own AI agent on a machine you own, set up for a fixed price, with every command we ran handed over.": "Tu propio agente de IA en una máquina tuya, instalado a precio fijo, con cada comando que corrimos entregado por escrito.",
+    '"name": "KyaniteLabs Agent Setup"': '"name": "Instalación de agentes KyaniteLabs"',
+    "Installation and configuration of Hermes Agent and OpenClaw on customer-owned machines": "Instalación y configuración de Hermes Agent y OpenClaw en máquinas del cliente",
+    '"name": "Setup Hour"': '"name": "Hora de Instalación"',
+    '"name": "Done-for-you agent setup"': '"name": "Instalación del agente hecha por nosotros"',
+    '"name": "Agent team build"': '"name": "Equipo de agentes"',
+    '"name": "Care plan, per month"': '"name": "Plan de mantenimiento, por mes"',
+    ">Agent setup service<": ">Servicio de instalación de agentes<",
+    "Your own AI agent, set up properly.": "Tu propio agente de IA, bien instalado.",
+    "Hermes Agent and OpenClaw are free. The work is getting one running safely on your own server, wired to your chat and your tools. We do that for a fixed price on a machine you own, and hand you every command we ran.": "Hermes Agent y OpenClaw son gratis. El trabajo está en dejar uno funcionando de forma segura en tu propio servidor, conectado a tu chat y a tus herramientas. Lo hacemos a precio fijo en una máquina tuya, y te entregamos cada comando que corrimos.",
+    "Book the Setup Hour for $175": "Reserva la Hora de Instalación por $175",
+    ">See all prices<": ">Ver todos los precios<",
+    ">Fixed prices<": ">Precios fijos<",
+    "Four ways to get your agent running.": "Cuatro formas de poner tu agente a funcionar.",
+    "Each price covers the work listed under it. Your server bill and your model bill stay yours.": "Cada precio cubre el trabajo que aparece debajo. La cuenta de tu servidor y la de tu modelo siguen siendo tuyas.",
+    ">Live call<": ">Llamada en vivo<",
+    "<h3>Setup Hour</h3>": "<h3>Hora de Instalación</h3>",
+    "<span>60 minutes</span>": "<span>60 minutos</span>",
+    "One hour on a call, on your screen and your machine. We install or unblock Hermes Agent or OpenClaw together, wire one model provider and answer your questions.": "Una hora de llamada, en tu pantalla y en tu máquina. Instalamos o destrabamos Hermes Agent u OpenClaw juntos, conectamos un proveedor de modelos y respondemos tus preguntas.",
+    "A short written recap after the call": "Un resumen breve por escrito después de la llamada",
+    "Work after the call is not included; anything bigger is quoted as a done-for-you setup": "El trabajo posterior a la llamada no está incluido; lo que sea más grande se cotiza como instalación hecha por nosotros",
+    "Booked and paid on Cal.com through PuenteWorks, which operates KyaniteLabs": "Se reserva y se paga en Cal.com a través de PuenteWorks, que opera KyaniteLabs",
+    ">Book the hour<": ">Reservar la hora<",
+    ">Done for you<": ">Hecho por nosotros<",
+    "<h3>Agent setup</h3>": "<h3>Instalación del agente</h3>",
+    "<span>flat</span>": "<span>precio fijo</span>",
+    "Hermes Agent or OpenClaw installed on a server or machine you own, tested, and handed over in writing.": "Hermes Agent u OpenClaw instalado en un servidor o máquina tuya, probado y entregado por escrito.",
+    "One model provider wired with your key": "Un proveedor de modelos conectado con tu clave",
+    "One chat channel: Telegram, Discord or Slack": "Un canal de chat: Telegram, Discord o Slack",
+    "Up to three plugins or skills installed and tested": "Hasta tres plugins o skills instalados y probados",
+    "Hardening checklist: non-root user, firewall, keys in the environment, updates": "Lista de endurecimiento: usuario sin root, firewall, claves en variables de entorno, actualizaciones",
+    "A written handover with every command we ran": "Una entrega por escrito con cada comando que corrimos",
+    "14 days of fixes for anything we set up": "14 días de arreglos para todo lo que instalamos",
+    ">Start a setup<": ">Empezar una instalación<",
+    ">Several agents<": ">Varios agentes<",
+    "<h3>Agent team build</h3>": "<h3>Equipo de agentes</h3>",
+    "Everything in the done-for-you setup, for a team of agents instead of one. This is the setup KyaniteLabs runs for itself every day.": "Todo lo de la instalación hecha por nosotros, para un equipo de agentes en vez de uno. Es la configuración que KyaniteLabs usa para sí misma todos los días.",
+    "Several agents with named roles and role skills": "Varios agentes con roles definidos y skills por rol",
+    "A shared task board, scheduled jobs and memory": "Un tablero de tareas compartido, trabajos programados y memoria",
+    "Approval rules for anything that spends, sends or deletes": "Reglas de aprobación para todo lo que gasta, envía o borra",
+    "One working session to map your work to roles, and one handover session at the end": "Una sesión de trabajo para asignar tu trabajo a roles, y una sesión de entrega al final",
+    ">Start a team build<": ">Empezar un equipo de agentes<",
+    ">After a setup<": ">Después de una instalación<",
+    "<h3>Care plan</h3>": "<h3>Plan de mantenimiento</h3>",
+    "<span>a month</span>": "<span>al mes</span>",
+    "For an agent we set up. We keep it current and answer when something breaks.": "Para un agente que instalamos nosotros. Lo mantenemos al día y respondemos cuando algo falla.",
+    "<li>Updates applied</li>": "<li>Actualizaciones aplicadas</li>",
+    "A monthly health check with a short report": "Una revisión mensual con un informe breve",
+    "One change request a month": "Una solicitud de cambio al mes",
+    "Replies within two business days; cancel any time": "Respuestas en dos días hábiles; cancela cuando quieras",
+    ">Ask about the care plan<": ">Preguntar por el plan de mantenimiento<",
+    ">How it goes<": ">Cómo funciona<",
+    "From brief to handover.": "Del brief a la entrega.",
+    "The Setup Hour is booked and paid in one step. The larger jobs start with a short brief.": "La Hora de Instalación se reserva y se paga en un solo paso. Los trabajos más grandes empiezan con un brief corto.",
+    "<h3>Send the brief</h3>": "<h3>Envía el brief</h3>",
+    "Tell us which agent, which machine and which chat channel. We reply with an access checklist and an invoice. The form itself charges nothing.": "Cuéntanos qué agente, qué máquina y qué canal de chat. Respondemos con una lista de accesos y una factura. El formulario no cobra nada.",
+    "<h3>We set it up</h3>": "<h3>Lo instalamos</h3>",
+    "Work starts once the invoice is paid and access is in place. A done-for-you setup is handed over within 5 business days. We take at most three setups at a time.": "El trabajo empieza cuando la factura está pagada y el acceso está listo. Una instalación hecha por nosotros se entrega en un máximo de 5 días hábiles. Tomamos como máximo tres instalaciones a la vez.",
+    "<h3>You get the handover</h3>": "<h3>Recibes la entrega</h3>",
+    "You receive a written record of every command we ran and a 30-minute walkthrough. Then you remove our access, and the 14 days of fixes begin.": "Recibes un registro escrito de cada comando que corrimos y un recorrido de 30 minutos. Después quitas nuestro acceso, y empiezan los 14 días de arreglos.",
+    ">Who does the work<": ">Quién hace el trabajo<",
+    "We run this ourselves.": "Nosotros mismos lo usamos.",
+    "KyaniteLabs builds Hermes Agent plugins, and seven of them are in the Hermes Agent plugin catalog. We run a multi-agent Hermes setup every day, and we have run OpenClaw alongside it.": "KyaniteLabs construye plugins para Hermes Agent, y siete de ellos están en el catálogo de plugins de Hermes Agent. Usamos una configuración de Hermes con varios agentes todos los días, y hemos usado OpenClaw junto a ella.",
+    ">See the seven plugins<": ">Ver los siete plugins<",
+    ">What stays yours<": ">Lo que sigue siendo tuyo<",
+    "The machine is yours, and so are the server bill and the model bill.": "La máquina es tuya, igual que la cuenta del servidor y la del modelo.",
+    "Your keys stay on your machine. We use the access you grant for the job, and you remove it at handover.": "Tus claves se quedan en tu máquina. Usamos el acceso que nos das para el trabajo, y tú lo quitas en la entrega.",
+    "This service is new, so there are no testimonials to show. The public plugins and repositories are the track record.": "Este servicio es nuevo, así que no hay testimonios que mostrar. Los plugins y repositorios públicos son el historial.",
+    ">Custom work<": ">Trabajo a medida<",
+    "A plugin or a model of your own.": "Un plugin o un modelo propio.",
+    ">Fixed quote<": ">Cotización fija<",
+    "<h3>Custom Hermes plugin</h3>": "<h3>Plugin de Hermes a medida</h3>",
+    '<div class="offer-price">From $1,500</div>': '<div class="offer-price">Desde $1,500</div>',
+    "One Hermes plugin built to a written spec, with tests, install instructions and the source handed over under a licence agreed up front.": "Un plugin de Hermes construido según una especificación escrita, con pruebas, instrucciones de instalación y el código fuente entregado bajo una licencia acordada de antemano.",
+    ">Describe the plugin<": ">Describir el plugin<",
+    ">By request<": ">A pedido<",
+    "<h3>Custom fine-tuning</h3>": "<h3>Fine-tuning a medida</h3>",
+    '<div class="offer-price">Tell us the task</div>': '<div class="offer-price">Cuéntanos la tarea</div>',
+    "Fine-tuning has no fixed price yet. Send the task and the data you have, and we will say whether a fine-tune, retrieval or a better prompt fits.": "El fine-tuning todavía no tiene precio fijo. Envía la tarea y los datos que tienes, y te diremos si conviene un fine-tune, recuperación de documentos o un mejor prompt.",
+    ">Send the task<": ">Enviar la tarea<",
+    ">Questions<": ">Preguntas<",
+    "Before you book.": "Antes de reservar.",
+    "Do you host the agent?": "¿Ustedes alojan el agente?",
+    "No. The agent runs on a server or machine you own, and you pay your own server and model bills.": "No. El agente corre en un servidor o máquina tuya, y tú pagas tus propias cuentas de servidor y de modelo.",
+    "Hermes Agent or OpenClaw?": "¿Hermes Agent u OpenClaw?",
+    "Either one. Hermes Agent is what we run every day and build plugins for. We have run OpenClaw alongside it.": "Cualquiera de los dos. Hermes Agent es lo que usamos todos los días y para lo que construimos plugins. Hemos usado OpenClaw junto a él.",
+    "When is the setup handed over?": "¿Cuándo se entrega la instalación?",
+    "A done-for-you setup is handed over within 5 business days of payment and access. We take at most three setups at a time.": "Una instalación hecha por nosotros se entrega en un máximo de 5 días hábiles desde el pago y el acceso. Tomamos como máximo tres instalaciones a la vez.",
+    ">Agent setup prices<": ">Precios de instalación de agentes<",
+    ">Hermes plugins<": ">Plugins de Hermes<",
+    '<div class="offer-price">From $175</div>': '<div class="offer-price">Desde $175</div>',
+    "Setup Hour on a live call: $175": "Hora de Instalación en llamada en vivo: $175",
+    "Done-for-you Hermes Agent or OpenClaw setup: $499": "Instalación de Hermes Agent u OpenClaw hecha por nosotros: $499",
+    "<li>Agent team build: $2,500</li>": "<li>Equipo de agentes: $2,500</li>",
+    "<li>Care plan: $149 a month</li>": "<li>Plan de mantenimiento: $149 al mes</li>",
+    "<li>Custom Hermes plugin: from $1,500</li>": "<li>Plugin de Hermes a medida: desde $1,500</li>",
+    "Help with another Kyanite tool is quoted from your brief. Broader consulting routes through ": "La ayuda con otra herramienta de Kyanite se cotiza a partir de tu brief. La consultoría más amplia pasa por ",
+    ">See what each includes<": ">Ver qué incluye cada uno<",
+    "We set up Hermes Agent or OpenClaw on your machine for a fixed price: a live Setup Hour for $175, or done-for-you setup for $499.": "Instalamos Hermes Agent u OpenClaw en tu máquina a precio fijo: una Hora de Instalación en vivo por $175, o instalación hecha por nosotros por $499.",
+    ">See setup prices<": ">Ver precios de instalación<",
+}
+
+SPANISH_REPLACEMENTS = {**COMMON_ES_REPLACEMENTS, **LANDING_ES_REPLACEMENTS, **EXTRA_ES_REPLACEMENTS, **SETUP_ES_REPLACEMENTS}
 
 
 def add_hreflang(html, en_path, es_path, *, es_original=False):
@@ -3866,6 +3993,9 @@ def spanishify(html, en_path, es_path, *, es_original=False):
     html = html.replace('<html lang="en">', '<html lang="es">', 1)
     url_pairs = [
         ('href="/implementation/intake"', 'href="/es/implementation/intake"'),
+        ('href="/implementation/intake?', 'href="/es/implementation/intake?'),
+        ('href="/hermes-setup"', 'href="/es/hermes-setup"'),
+        ('href="/hermes-setup#', 'href="/es/hermes-setup#'),
         ('href="/implementation"', 'href="/es/implementation"'),
         ('href="/blog/', 'href="/es/blog/'),
         ('href="/blog"', 'href="/es/blog"'),
@@ -3876,6 +4006,7 @@ def spanishify(html, en_path, es_path, *, es_original=False):
         ('href="/"', 'href="/es/"'),
         ('https://kyanitelabs.tech/implementation/intake', 'https://kyanitelabs.tech/es/implementation/intake'),
         ('https://kyanitelabs.tech/implementation', 'https://kyanitelabs.tech/es/implementation'),
+        ('https://kyanitelabs.tech/hermes-setup', 'https://kyanitelabs.tech/es/hermes-setup'),
         ('https://kyanitelabs.tech/blog/', 'https://kyanitelabs.tech/es/blog/'),
         ('https://kyanitelabs.tech/blog', 'https://kyanitelabs.tech/es/blog'),
         ('https://kyanitelabs.tech/shop/', 'https://kyanitelabs.tech/es/shop/'),
@@ -4272,12 +4403,14 @@ def sitemap_xml():
         ("/blog", "0.88", "weekly"),
         ("/implementation", "0.9", "monthly"),
         ("/implementation/intake", "0.75", "monthly"),
+        ("/hermes-setup", "0.9", "monthly"),
         ("/shop", "0.65", "monthly"),
         ("/es/", "1.0", "weekly"),
         ("/es/about", "0.9", "monthly"),
         ("/es/blog", "0.88", "weekly"),
         ("/es/implementation", "0.9", "monthly"),
         ("/es/implementation/intake", "0.75", "monthly"),
+        ("/es/hermes-setup", "0.9", "monthly"),
         ("/es/shop", "0.65", "monthly"),
         ("/llms.txt", "0.7", "weekly"),
         ("/llms-full.txt", "0.65", "weekly"),
@@ -4368,6 +4501,22 @@ def ai_sitemap_json():
             "People following the build notes, learning process, experiments, and public product work behind KyaniteLabs.",
         ],
         "paidPaths": [
+            {
+                "name": "Agent Setup (Hermes Agent and OpenClaw)",
+                "url": f"{CANONICAL_BASE}/hermes-setup",
+                "prices": [
+                    {"name": "Setup Hour", "price": 175, "currency": "USD", "unit": "60-minute call", "url": SETUP_HOUR_URL},
+                    {"name": "Done-for-you agent setup", "price": 499, "currency": "USD", "unit": "flat"},
+                    {"name": "Agent team build", "price": 2500, "currency": "USD", "unit": "flat"},
+                    {"name": "Care plan", "price": 149, "currency": "USD", "unit": "per month"},
+                    {"name": "Custom Hermes plugin", "price": 1500, "currency": "USD", "unit": "starting price, fixed quote"},
+                ],
+                "deliverables": [
+                    "Hermes Agent or OpenClaw installed on a server or machine the customer owns",
+                    "One model provider and one chat channel wired, up to three plugins or skills tested",
+                    "Hardening checklist, written handover of every command run, 14 days of fixes",
+                ],
+            },
             {
                 "name": "Implementation and Advising",
                 "url": f"{CANONICAL_BASE}/implementation",
@@ -4490,6 +4639,7 @@ KyaniteLabs is operated by [Simon Gonzalez De Cruz / PuenteWorks]({PUENTEWORKS_U
 - [Blog]({CANONICAL_BASE}/blog): build notes, learning notes, agent-system essays, and tool implementation field notes.
 - [Implementation help]({CANONICAL_BASE}/implementation): paid help for getting Kyanite-built tools working in a real environment.
 - [Implementation intake]({CANONICAL_BASE}/implementation/intake): structured intake for implementation and advising work.
+- [Agent setup prices]({CANONICAL_BASE}/hermes-setup): fixed-price setup of Hermes Agent or OpenClaw on a machine the customer owns. Setup Hour $175, done-for-you setup $499, agent team build $2,500, care plan $149 a month, custom Hermes plugin from $1,500.
 - [Shop]({CANONICAL_BASE}/shop): free open-source tools. Each one has a pay-what-you-want tip page. The amount is typed on Ko-fi or GitHub Sponsors.
 - [PuenteWorks]({PUENTEWORKS_URL}): parent business, consulting, workflow, and broader AI operations home.
 - Spanish edition: blog, about, and implementation pages (translation parity in progress).
@@ -4604,6 +4754,7 @@ Parent business and broader consulting home: {PUENTEWORKS_URL}
 - Blog: {CANONICAL_BASE}/blog
 - Implementation help: {CANONICAL_BASE}/implementation
 - Implementation intake: {CANONICAL_BASE}/implementation/intake
+- Agent setup prices (Hermes Agent and OpenClaw; Setup Hour $175, done-for-you setup $499, agent team build $2,500, care plan $149 a month, custom Hermes plugin from $1,500): {CANONICAL_BASE}/hermes-setup
 - Shop: {CANONICAL_BASE}/shop
 - Spanish edition: blog, about, and implementation pages (translation parity in progress).
 - About Simon Gonzalez De Cruz: {CANONICAL_BASE}/about
@@ -4871,6 +5022,10 @@ def implementation_intake():
         if not name or not email or not pain:
             return jsonify({"error": "Name, email, and biggest operational pain are required"}), 400
 
+        offer = (data.get("offer") or "").strip().lower()
+        if offer not in INTAKE_OFFERS:
+            offer = ""
+
         payload = {
             "offer_slug": "implementation-support",
             "name": name,
@@ -4905,12 +5060,21 @@ def implementation_intake():
         else:
             record_form_submission("implementation_intake_payload", payload)
 
+        # The intake worker above is mounted from the host and its accepted
+        # fields are not visible from this repo, so its payload stays exactly
+        # as it was. The requested offer travels in the email and in the local
+        # log record instead.
+        offer_label = INTAKE_OFFERS.get(offer, "")
+        logged = {**payload, "requested_offer": offer}
         msg = EmailMessage()
-        msg["Subject"] = f"Kyanite Implementation Intake: {name}"
+        msg["Subject"] = (
+            f"Kyanite Intake [{offer_label}]: {name}" if offer_label else f"Kyanite Implementation Intake: {name}"
+        )
         msg["From"] = app.config["SMTP_FROM"]
         msg["To"] = app.config["CONTACT_TO"]
         msg.set_content(f"""New Kyanite implementation intake
 
+Offer: {offer_label or "Implementation help (no offer named)"}
 Name: {name}
 Email: {email}
 Company/Project: {company}
@@ -4927,7 +5091,7 @@ Biggest implementation pain:
 Desired outcome:
 {outcome}
 """)
-        delivery = deliver_form_email("implementation_intake", msg, payload)
+        delivery = deliver_form_email("implementation_intake", msg, logged)
 
         return jsonify({"ok": True, "message": "Implementation intake received", "delivery": delivery}), 200
     except RequestEntityTooLarge:
@@ -4975,14 +5139,26 @@ def legacy_productization_audit_offer():
 
 @app.route("/implementation")
 def implementation_offer():
-    html = render_template_file("productization-audit.html")
+    html = render_template_file("productization-audit.html", setup_hour_url=SETUP_HOUR_URL)
     return add_hreflang(html, "/implementation", "/es/implementation")
 
 
 @app.route("/es/implementation")
 def implementation_offer_es():
-    html = render_template_file("productization-audit.html")
+    html = render_template_file("productization-audit.html", setup_hour_url=SETUP_HOUR_URL)
     return spanishify(html, "/implementation", "/es/implementation")
+
+
+@app.route("/hermes-setup")
+def hermes_setup():
+    html = render_template_file("hermes-setup.html", setup_hour_url=SETUP_HOUR_URL)
+    return add_hreflang(html, "/hermes-setup", "/es/hermes-setup")
+
+
+@app.route("/es/hermes-setup")
+def hermes_setup_es():
+    html = render_template_file("hermes-setup.html", setup_hour_url=SETUP_HOUR_URL)
+    return spanishify(html, "/hermes-setup", "/es/hermes-setup")
 
 
 @app.route("/offers/productization-audit/intake")
@@ -4992,13 +5168,13 @@ def legacy_productization_audit_intake():
 
 @app.route("/implementation/intake")
 def implementation_intake_page():
-    html = render_template_file("productization-intake.html")
+    html = render_template_file("productization-intake.html", intake_offers=INTAKE_OFFERS)
     return add_hreflang(html, "/implementation/intake", "/es/implementation/intake")
 
 
 @app.route("/es/implementation/intake")
 def implementation_intake_page_es():
-    html = render_template_file("productization-intake.html")
+    html = render_template_file("productization-intake.html", intake_offers=INTAKE_OFFERS_ES)
     return spanishify(html, "/implementation/intake", "/es/implementation/intake")
 
 
