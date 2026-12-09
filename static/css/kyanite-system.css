@@ -1395,6 +1395,8 @@ textarea:focus {
 
 .footer a {
   display: block;
+  /* 24px is the WCAG 2.2 minimum tap target; the text alone is 22px tall. */
+  min-height: 24px;
   margin-bottom: 8px;
   color: var(--text-2);
   font-size: var(--step--1);

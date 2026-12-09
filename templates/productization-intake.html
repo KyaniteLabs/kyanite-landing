@@ -46,6 +46,7 @@
     <section>
       <div class="container product-layout">
         <form class="form-panel" id="audit-intake-form" action="/api/implementation-intake" method="post" onsubmit="submitIntake(event)">
+          <input type="hidden" id="offer" name="offer" value="">
           <div class="form-grid">
             <div class="form-group">
               <label for="name">Name</label>
@@ -101,6 +102,18 @@
   </footer>
 
   <script>
+    // A priced page links here with ?offer=<slug>. Carry the slug with the
+    // brief and name the offer in the summary box so the visitor sees what
+    // they asked for. Unknown slugs are ignored here and by the server.
+    var INTAKE_OFFERS = {{ intake_offers | tojson }};
+    (function () {
+      var slug = new URLSearchParams(window.location.search).get('offer') || '';
+      if (!Object.prototype.hasOwnProperty.call(INTAKE_OFFERS, slug)) { return; }
+      document.getElementById('offer').value = slug;
+      var stack = document.getElementById('stack');
+      if (stack && !stack.value) { stack.value = INTAKE_OFFERS[slug] + '\n'; }
+    })();
+
     async function submitIntake(event) {
       event.preventDefault();
       var status = document.getElementById('intake-status');
@@ -114,6 +127,7 @@
         name: fd.get('name'),
         email: fd.get('email'),
         company: fd.get('company'),
+        offer: fd.get('offer'),
         urls: fd.get('urls'),
         stack: fd.get('stack'),
         pain: fd.get('pain'),
