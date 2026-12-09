@@ -472,9 +472,19 @@ def newsletter_request_data():
 
 
 def request_payload_data():
+    # A JSON body can be a list, a number or a bare string. Only an object has
+    # fields, so anything else is treated as an empty submission.
     if request.is_json:
-        return request.get_json(silent=True) or {}
+        data = request.get_json(silent=True)
+        return data if isinstance(data, dict) else {}
     return request.form.to_dict()
+
+
+def form_text(data, key):
+    # A browser form only ever sends text. A JSON client can send a number, a
+    # list or an object in the same field; that is "not given", not a crash.
+    value = data.get(key)
+    return value.strip() if isinstance(value, str) else ""
 
 
 def newsletter_remote_addr():
@@ -4860,9 +4870,9 @@ def contact():
         data = request_payload_data()
         if not data:
             return jsonify({"error": "Invalid request"}), 400
-        name    = (data.get("name") or "").strip()
-        email   = (data.get("email") or "").strip()
-        project = (data.get("project") or "").strip()
+        name    = form_text(data, "name")
+        email   = form_text(data, "email")
+        project = form_text(data, "project")
         if not name or not email or not project:
             return jsonify({"error": "All fields are required"}), 400
         msg = EmailMessage()
@@ -5012,17 +5022,17 @@ def newsletter_export_csv():
 def implementation_intake():
     try:
         data = request_payload_data()
-        name = (data.get("name") or "").strip()
-        email = (data.get("email") or "").strip()
-        company = (data.get("company") or "").strip()
-        urls = (data.get("urls") or "").strip()
-        stack = (data.get("stack") or "").strip()
-        pain = (data.get("pain") or "").strip()
-        outcome = (data.get("outcome") or "").strip()
+        name = form_text(data, "name")
+        email = form_text(data, "email")
+        company = form_text(data, "company")
+        urls = form_text(data, "urls")
+        stack = form_text(data, "stack")
+        pain = form_text(data, "pain")
+        outcome = form_text(data, "outcome")
         if not name or not email or not pain:
             return jsonify({"error": "Name, email, and biggest operational pain are required"}), 400
 
-        offer = (data.get("offer") or "").strip().lower()
+        offer = form_text(data, "offer").lower()
         if offer not in INTAKE_OFFERS:
             offer = ""
 
