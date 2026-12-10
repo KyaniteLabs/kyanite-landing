@@ -862,6 +862,193 @@ SHOP_TOOLS = build_shop_tools()
 
 BLOG_POSTS = [
     {
+        "slug": "sandrune-apple-silicon-linux",
+        "title": "Sandrune: Running a 27B 1-Bit LLM at 15.5 tok/s on a 16 GB MacBook Pro Under Linux",
+        "category": "Systems / Apple Silicon Linux",
+        "date": "2026-12-10",
+        "date_modified": "2026-12-10",
+        "read_time": "10 min",
+        "primary_keyword": "Apple Silicon Linux Vulkan LLM inference",
+        "seo_title": "Sandrune: 27B 1-Bit LLM at 15.5 tok/s on a 16 GB MacBook Pro Under Linux",
+        "meta_description": "How Sandrune reaches 15.53 tok/s on Bonsai-27B 1-bit on a 16 GB M1 Pro under Asahi/Omarchy Linux (2.58x upstream llama.cpp) with MIT Vulkan kernels.",
+        "excerpt": "Bit-plane popcount kernels, MoE expert batching, zero-bounce 16 GB unified memory, an opt-in 13-file Mesa AGX 0x6f matrix patch, and five dead ends that lost on real M1 Pro silicon.",
+        "og_image": "https://kyanitelabs.tech/static/brand/projects/sandrune-og-1200x630.png",
+        "author_name": "Simon Gonzalez De Cruz",
+        "author_type": "Person",
+        "author_url": "https://kyanitelabs.tech/about",
+        "language": "en",
+        "body": """
+<p><img src="/static/brand/projects/sandrune-hero.webp" alt="Sandrune by KyaniteLabs: Fast local Vulkan LLM inference on Apple Silicon Linux" width="1600" height="720" style="width:100%;height:auto;border-radius:12px;margin:0 0 24px;"></p>
+<p><small>By <a href="https://x.com/KyaniteLabs_" rel="noopener">Simon Gonzalez De Cruz</a> &middot; 2026-12-10 &middot; <a href="https://github.com/KyaniteLabs/sandrune" rel="noopener">github.com/KyaniteLabs/sandrune</a> (<a href="https://github.com/KyaniteLabs/sandrune/releases/tag/v0.4.0" rel="noopener">v0.4.0, MIT</a>)</small></p>
+<p>A 27-billion-parameter language model now decodes at <strong>15.53 tokens per second</strong> on my 2021 16 GB M1 Pro MacBook Pro running Linux.</p>
+<p>It runs on Asahi and Omarchy Linux over stock <code>Mesa 26.3.1</code> Honeykrisp Vulkan. No macOS, no Metal, no MLX, and no kernel or driver patches.</p>
+<p>On the exact same laptop, unmodified upstream <code>ggml-org/llama.cpp</code> (<code>03ab4fa</code>) runs the same 1-bit model (<a href="https://huggingface.co/prism-ml/Bonsai-27B-gguf" rel="noopener"><code>prism-ml/Bonsai-27B-gguf</code></a>, <code>Bonsai-27B-Q1_0.gguf</code>, 3.53 GiB) at <strong>6.03 tok/s</strong>. The custom Vulkan kernels in <a href="https://github.com/KyaniteLabs/sandrune/releases/tag/v0.4.0" rel="noopener"><strong>Sandrune v0.4.0</strong></a> (MIT) push decode to <strong>15.53 tok/s</strong> (<code>2.58x</code>). Sixteen-token prompt prefill jumps from <strong>5.65 to 33.27 tok/s</strong> (<code>5.89x</code>), and 512-token prefill climbs from <strong>24.95 to 50.52 tok/s</strong> (<code>2.02x</code>). Greedy 64-token output matches the FP32 dequant fallback bit for bit.</p>
+<p>The code is MIT-licensed at <a href="https://github.com/KyaniteLabs/sandrune" rel="noopener">github.com/KyaniteLabs/sandrune</a>. Below are the kernels that worked on Apple AGX hardware, the five ideas that lost to the stopwatch, and what is left for <code>v0.5</code>.</p>
+<p><img src="/static/brand/projects/sandrune-promo-hero.webp" alt="Sandrune 0.4 benchmark summary on Apple M1 Pro 16 GB Linux: 2.58x decode, 5.89x pp16, 3.43x MoE, 0 MiB page-cache bloat" width="1600" height="900" loading="lazy" style="width:100%;height:auto;border-radius:12px;margin:20px 0;"></p>
+
+<h2>Why Apple Silicon on Linux Leaves Speed on the Table</h2>
+<p>Boot macOS on an M1 Pro and <code>llama.cpp</code> talks to Metal. You get Apple's hardware matrix instructions and tuned kernels right away. Install Asahi or Omarchy Linux on the same MacBook and your inference stack moves to Vulkan over Mesa's Honeykrisp driver.</p>
+<p>Run <code>vulkaninfo</code> on <code>linux-asahi 7.2.12</code> with stock <code>Mesa 26.3.1-arch1.3</code> (<code>Vulkan 1.4.363</code>). The bottlenecks show up right away:</p>
+<div style="overflow-x:auto;margin:20px 0;">
+<table>
+<thead><tr><th>Capability</th><th>Stock Asahi / Omarchy Linux (<code>Apple M1 Pro G13S C0</code>)</th><th>Practical Consequence</th></tr></thead>
+<tbody>
+<tr><td>Sustained UMA bandwidth</td><td><code>168.6 GB/s</code> (measured)</td><td>Plenty of memory bandwidth for fast single-stream decode</td></tr>
+<tr><td>Subgroup width / TG SRAM</td><td><code>32</code> lanes / <code>32 KiB</code> threadgroup memory</td><td>Native <code>bitCount()</code>, <code>subgroupBallot</code>, and <code>subgroupAdd</code> work</td></tr>
+<tr><td><code>fp16</code> / <code>bf16</code> / <code>int_dot</code></td><td><code>fp16: 1</code>, <code>bf16: 0</code>, <code>int_dot: 0</code></td><td>No Vulkan integer dot-product extension</td></tr>
+<tr><td>Matrix cores (<code>VK_KHR_cooperative_matrix</code>)</td><td><code>none</code> in stock <code>Mesa 26.3.1</code></td><td>Apple's <code>0x6f</code> <code>simdgroup_matrix</code> hardware sits idle during prefill</td></tr>
+<tr><td>ANE &amp; AMX</td><td>No Linux ANE driver; AMX traps <code>SIGILL</code></td><td>Compute belongs on the AGX GPU, not CPU fallback</td></tr>
+<tr><td><code>VK_EXT_external_memory_host</code></td><td>Absent</td><td>Standard <code>mmap</code> / <code>read()</code> loads pin a second copy in Linux page cache</td></tr>
+</tbody>
+</table>
+</div>
+<p>Look at that last row if you own a 16 GB MacBook. Without host-memory import, loading a 9 to 11 GiB GGUF file fills both the Linux page cache and the Vulkan GPU buffer. Half your RAM vanishes into a duplicate copy of the file before the first token arrives. Then zram or the OOM killer steps in.</p>
+<p>Sandrune attacks four problems on top of <code>llama.cpp</code>: 1-bit <code>Q1_0</code> popcount kernels, Honeykrisp dispatch cliffs and MoE batching, an optional 13-file Mesa <code>27.0-dev</code> patch for Apple's <code>0x6f</code> matrix units, and zero-bounce 16 GB UMA loading wrapped in an Omarchy-native Linux control plane.</p>
+
+<h2>1. Taking 1-Bit <code>Bonsai-27B</code> from 6.03 to 15.53 tok/s (No Mesa Patch)</h2>
+<p>PrismML's <code>Q1_0</code> format packs 128 1-bit weights (<code>w_i in {-1, +1}</code>) into an 18-byte block. Each block holds one FP16 scale <code>d</code> and 16 bytes (<code>4 x uint32</code>) of sign bits.</p>
+<p>Stock Vulkan <code>llama.cpp</code> unpacks those bits into floats on the fly inside a generic matvec shader. On my M1 Pro, that caps <code>Bonsai-27B-Q1_0</code> decode at <strong>6.03 tok/s</strong>. Running the same model on 8 CPU cores with NEON is faster (<code>6.70 tok/s</code>).</p>
+<p>You do not need <code>int_dot</code> or matrix cores to fix 1-bit math on AGX. Apple's shader cores execute <code>bitCount()</code> (<code>popcnt</code>) in a single cycle.</p>
+
+<h3>Zero-<code>pcw</code> Two's-Complement Bit-Plane Popcount</h3>
+<p>Take a weight vector <code>w in {-1, +1}^N</code> stored as bitmask <code>W</code>, where <code>1</code> means <code>+1</code> and <code>0</code> means <code>-1</code>. Quantize each 128-element activation block <code>x</code> into signed <code>B</code>-bit two's-complement integers (<code>B = 8</code> by default), then split it into <code>B</code> bit-planes <code>X_0 ... X_{B-1}</code>.</p>
+<p>For any bit-plane <code>b</code>, the inner product with <code>w</code> is:</p>
+<pre><code>dot(w, X_b) = 2 * bitCount(W &amp; X_b) - bitCount(X_b)</code></pre>
+<p>Notice what disappeared: <code>bitCount(W)</code>. Standard unsigned bit-plane kernels track a separate weight popcount (<code>pcw</code>) and subtract it on every block. Here, <code>quantize_q1_0_planes.comp</code> collapses the <code>popcnt(X_b)</code> terms across all planes into one precomputed activation sum <code>sq</code> during symmetric <code>[-127, 127]</code> quantization. That keeps the inner loops in <code>mul_mat_vec_q1_0_pc.comp</code> and <code>mul_mm_q1_0_pc.comp</code> tight.</p>
+<p>Summing across all <code>B</code> planes (with the sign plane <code>b = B - 1</code> negated) is exact in integer math:</p>
+<pre><code>dot(w, x_q) = sum_{b=0..B-2} (1 &lt;&lt; b) * dot(w, X_b) - (1 &lt;&lt; (B-1)) * dot(w, X_{B-1})</code></pre>
+
+<h3>144-Byte Superblock SoA (<code>SB8</code>)</h3>
+<p>One hardware quirk stayed in the way. A single <code>Q1_0</code> block is 18 bytes, so every odd block breaks 16-byte vector load alignment. Eight consecutive blocks (<code>1,024</code> weights) take <strong>144 bytes</strong>, and <code>144 mod 16 == 0</code>.</p>
+<p>When Sandrune uploads <code>Q1_0</code> tensors whose row width is a multiple of 1,024, it repacks them into 8-block Structure-of-Arrays superblocks. Eight FP16 scales sit together (<code>16 B</code>), followed by 32 contiguous <code>uint32</code> weight words (<code>128 B</code>). Every inner-loop weight fetch turns into one coalesced 128-bit <code>uvec4</code> load.</p>
+
+<h3>Measured Results (<code>Apple MacBook Pro 14" M1 Pro</code>, <code>-r 3</code>)</h3>
+<p>Instrument: <code>llama-bench -m Bonsai-27B-Q1_0.gguf -ngl 99 -fa 1 -p 16,512 -n 64 -r 3</code> on <code>Apple M1 Pro (G13S C0)</code>, <code>15.3 GiB</code> UMA, <code>Linux 7.2.12-3-1-ARCH</code>, <code>Mesa 26.3.1-arch1.3</code>.</p>
+<div style="overflow-x:auto;margin:20px 0;">
+<table>
+<thead><tr><th>Workload</th><th>Upstream <code>llama.cpp</code> (<code>03ab4fa</code>)</th><th>Same Binary, Kernels Off (<code>--compare-stock</code>)</th><th>Sandrune <code>0.4</code> (<code>Mesa 26.3.1</code>)</th><th>Speedup vs Upstream</th></tr></thead>
+<tbody>
+<tr><td><code>Bonsai-27B-Q1_0</code> (<code>tg64</code>)</td><td><code>6.03 &plusmn; 0.02 t/s</code></td><td><code>4.10 &plusmn; 0.02 t/s</code> <em>(4.64 popcnt off only)</em></td><td><strong><code>15.53 &plusmn; 0.03 t/s</code></strong></td><td><strong><code>2.58x</code></strong> (<code>3.79x</code> vs kernels off)</td></tr>
+<tr><td><code>Bonsai-27B-Q1_0</code> (<code>pp16</code>)</td><td><code>5.65 &plusmn; 0.01 t/s</code></td><td><code>5.63 &plusmn; 0.02 t/s</code> <em>(16.79 popcnt off only)</em></td><td><strong><code>33.27 &plusmn; 0.04 t/s</code></strong></td><td><strong><code>5.89x</code></strong></td></tr>
+<tr><td><code>Bonsai-27B-Q1_0</code> (<code>pp512</code>)</td><td><code>24.95 &plusmn; 0.02 t/s</code></td><td><code>24.95 &plusmn; 0.01 t/s</code></td><td><strong><code>50.52 &plusmn; 0.06 t/s</code></strong></td><td><strong><code>2.02x</code></strong></td></tr>
+</tbody>
+</table>
+</div>
+<p>At the isolated <code>MUL_MAT</code> matvec level (<code>4096 x 1 x 14336</code>), default <code>B=8</code> runs in <strong><code>127.72 us</code></strong> (<code>919.5 GFLOPS</code>), <strong><code>5.22x</code></strong> faster than the <code>667.32 us</code> FP32 dequant baseline. Opt-in <code>GGML_VK_Q1_0_BITS=6</code> hits <code>120.43 us</code> (<code>5.54x</code>), and <code>B=4</code> hits <strong><code>116.14 us</code></strong> (<code>1.01 TFLOPS</code>, <strong><code>5.75x</code></strong>). Lowering <code>B</code> trades activation precision for extra matvec throughput, so benchmark KL-divergence on your target model before turning it down.</p>
+<p><strong>Why <code>--compare-stock</code> shows <code>4.10 t/s</code> while upstream shows <code>6.03 t/s</code>:</strong> <code>--compare-stock</code> turns off all Sandrune kernels and Honeykrisp dispatch tuning inside the same binary (<code>4.10 t/s</code>, or <code>4.64 t/s</code> with only <code>Q1_0</code> popcount off). Unmodified upstream <code>ggml-org/llama.cpp</code> (<code>03ab4fa</code>) runs its own scalar <code>Q1_0</code> Vulkan path at <code>6.03 &plusmn; 0.02 t/s</code>. Every headline speedup here compares against unmodified upstream <code>03ab4fa</code>.</p>
+<p><strong>Output parity:</strong> Running <code>llama-completion</code> on <code>Bonsai-27B-Q1_0</code> (<code>--temp 0 --seed 42 -n 64</code>) produces <strong>100% bit-identical 64-token output</strong> (<code>sha256: ddfce75bbc52c03731718c402ba5199bd1d61df4bc6dcd8f760ff9e68174ed5e</code>) between default Sandrune <code>B=8</code> and the FP32 dequant fallback (<code>GGML_VK_DISABLE_Q1_0_POPCNT=1</code>). A full WikiText-2 KL-divergence sweep is planned for <code>v0.5</code>.</p>
+
+<h2>2. Five Dead Ends That Lost (And Stayed Dead)</h2>
+<p>Half the point of kernel work on a young Vulkan driver is publishing the ideas that sounded clever and lost to the clock.</p>
+
+<h3>The 4-bit lookup table (<code>T-MAC</code> / <code>LUT4</code>) that almost shipped</h3>
+<p>Precomputing 16-entry 4-bit lookup tables in AGX's <code>32 KiB</code> threadgroup SRAM beat FP32 dequant by <strong><code>2.27x</code></strong> (<code>294.51 us</code> vs <code>667.32 us</code>). I was ready to ship it.</p>
+<p>Then plain bit-plane <code>bitCount()</code> beat the table by another <strong><code>2.31x</code></strong> (<code>127.72 us</code> vs <code>294.51 us</code>). On AGX, <code>bitCount()</code> is single-cycle ALU work, while random 4-bit table reads across 32 SIMD lanes stall on threadgroup bank conflicts. The LUT4 kernel stayed opt-in (<code>GGML_VK_Q1_0_LUT4=1</code>), never default.</p>
+
+<h3>Pure-FP16 sign-select <code>Q1_0</code> (<code>2.15x</code> slower, deleted)</h3>
+<p>Branchless FP16 sign selection (<code>mul_mm_q1_0_f16</code>) ran at <code>18.80 t/s</code> (<code>pp16</code>) and <code>25.56 t/s</code> (<code>pp512</code>) on <code>Bonsai-27B-Q1_0</code>. That was <code>2.15x</code> slower than bit-plane popcount in the same paired run. I deleted it.</p>
+
+<h3><code>GGML_VK_PERF_LOGGER</code> timing distortion</h3>
+<p><code>llama.cpp</code>'s built-in per-op Vulkan logger inserts synchronization barriers between dispatches. One tuning pass (<code>rms_subgroups</code> + <code>gdn_packed_rows</code>) reported a <code>-22.4%</code> drop in <code>GATED_DELTA_NET</code> op time under the logger, while real wall-time decode only improved <code>+2.3%</code> (<code>-1.64 ms/tok</code>).</p>
+<p>That mismatch pushed me to build <code>SANDRUNE_PROF=1</code> on concurrent GPU <code>vkCmdWriteTimestamp</code> query pools (<code>GGML_VK_PERF_LOGGER_CONCURRENT</code>) plus <code>VK_KHR_pipeline_executable_properties</code>, with no per-op host sync.</p>
+
+<h3>The <code>q4_K</code> <code>nr=2</code> register spill regression (<code>-10.3%</code>)</h3>
+<p>Applying <code>nr=2</code> multi-row matvec to <code>q4_K</code> spiked AGX register pressure and slowed <code>q4_K</code> matvec from <code>399.40 us</code> stock to <code>445.29 us</code>. Reverting <code>q4_K</code> to <code>nr=1, mult=4</code> recovered the loss (<code>398.76 us</code> vs <code>402.25 us</code> stock in the final shootout).</p>
+
+<h3>70/30 GPU+CPU UMA splitting</h3>
+<p>Splitting layers across GPU and CPU on unified memory sounds tempting until Amdahl's law shows up. With CPU NEON stuck at <code>6.70 t/s</code>, moving 30% of layers onto CPU drags every token behind the slower CPU stage.</p>
+
+<h2>3. Fixing Honeykrisp Dispatch Cliffs and MoE Batching (<code>3.43x</code>)</h2>
+<p>Profiling dense and MoE models turned up two hardcoded configuration cliffs in upstream <code>ggml-vulkan</code> for Honeykrisp:</p>
+<ul>
+<li><code>mul_mat_s = false</code> forced short dense prompts (<code>pp16</code>) onto <code>BN=64</code> medium tiles. On a 4B dense model, that created a <strong><code>4.8x</code></strong> cliff (<code>26.44 t/s</code> <code>pp16</code> vs <code>126.53 t/s</code> <code>pp512</code>).</li>
+<li><code>mul_mat_id_s = false</code> hit Mixture-of-Experts (<code>MUL_MAT_ID</code>) even harder. When an 8B MoE averaged ~2 tokens per active expert on a <code>BN=64</code> tile, <strong><code>96.9%</code></strong> (<code>62 / 64</code>) of the tile was wasted (<code>27.24 t/s</code> <code>pp16</code> vs <code>277.68 t/s</code> <code>pp512</code>, a <strong><code>10.2x</code></strong> cliff).</li>
+</ul>
+<p>Sandrune fixes Honeykrisp tile selection in four ways. It enables <code>mul_mat_s</code> and <code>mul_mat_id_s</code> on <code>VK_DRIVER_ID_MESA_HONEYKRISP</code>. It picks <code>MUL_MAT_ID</code> tiles using <strong>average tokens per expert</strong> (<code>tpe = ceil(nei0 * nei1 / n_as)</code>) instead of raw total batch tokens. It turns on <code>MMID_BATCH</code> (<code>group_experts_small</code>) with a 4-warp 128-thread <code>64x16</code> <code>s_warptile</code> and Honeykrisp <code>prefer_f16_b</code> (<code>+6.3%</code>).</p>
+<p>It also extends <code>agx_sg_mult = 4</code> and multi-subgroup tuning to more quantized matvec families: <strong><code>nvfp4</code> <code>+14.2%</code></strong> (<code>1,222.01 -&gt; 1,070.32 us</code>) and <strong><code>tq1_0</code> BitNet b1.58 <code>+13.5%</code></strong> (<code>888.69 -&gt; 783.20 us</code>). Meanwhile <strong><code>q6_K</code></strong> edges up <code>+1.5%</code> (<code>438.17 -&gt; 431.62 us</code>) to <strong><code>111.7 GB/s</code></strong>, or <code>66.3%</code> of my M1 Pro's <code>168.6 GB/s</code> bus.</p>
+<p>On <code>q4_K</code> MoE <code>MUL_MAT_ID</code>:</p>
+<div style="overflow-x:auto;margin:20px 0;">
+<table>
+<thead><tr><th>Shape (<code>n_mats</code>, <code>n</code>)</th><th>Workload</th><th>Baseline</th><th>Sandrune <code>0.4</code></th><th>Speedup / Throughput</th></tr></thead>
+<tbody>
+<tr><td><code>32 x 8</code></td><td>Speculative / MTP verify</td><td><code>2,964.6 us</code></td><td><strong><code>863.7 us</code></strong> (<code>272.0 GFLOPS</code>)</td><td><strong><code>3.43x</code></strong></td></tr>
+<tr><td><code>128 x 128</code></td><td>MoE <code>-ub 128</code> prefill</td><td><code>23.79 ms</code></td><td><strong><code>12.62 ms</code></strong> (<code>255.3 GFLOPS</code>)</td><td><strong><code>1.88x</code></strong></td></tr>
+<tr><td><code>128 x 256</code></td><td>MoE batched prefill</td><td><code>24.30 ms</code></td><td><strong><code>13.36 ms</code></strong> (<code>482.1 GFLOPS</code>)</td><td><strong><code>1.82x</code></strong></td></tr>
+<tr><td><code>128 x 512</code></td><td>High-batch MoE prefill</td><td>n/a</td><td><strong><code>22.76 ms</code></strong></td><td><strong><code>566.1 GFLOPS</code></strong></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>4. Driving Apple's <code>0x6f</code> Matrix Units (<code>--coopmat</code>, <code>+92.3%</code> Dense Prefill)</h2>
+<p>First, credit to the people who built the foundation. Sandrune makes <strong>zero "first" claims</strong>:</p>
+<ul>
+<li><a href="https://github.com/dougallj/applegpu" rel="noopener"><code>dougallj/applegpu</code></a> reverse-engineered Apple's AGX ISA and documented the <code>0x6f</code> <code>simdgroup_matrix</code> encoding and lane layout.</li>
+<li><a href="https://github.com/netlinux-ai" rel="noopener"><code>netlinux-ai</code></a>, <a href="https://x.com/JoshuaSWarren" rel="noopener"><code>@JoshuaSWarren</code></a>, and <a href="https://github.com/omacom/mesa" rel="noopener"><code>omacom/mesa</code></a> had <code>VK_KHR_cooperative_matrix</code> working in Honeykrisp before me.</li>
+<li><a href="https://asahilinux.org/" rel="noopener">Asahi Linux</a> and <a href="https://gitlab.freedesktop.org/mesa/mesa" rel="noopener">Mesa Honeykrisp</a> contributors built the open-source AGX Vulkan 1.4 stack.</li>
+</ul>
+<p>Sandrune includes a self-contained <strong>13-file Mesa <code>27.0-dev</code> patch</strong> (<code>docs/sandrune/patches/mesa-honeykrisp-coopmat-rfc.patch</code>, <code>+543/-5</code> lines). You build it into a separate user prefix (<code>~/.local/opt/mesa-hk-coopmat</code>) and enable it per process with <code>VK_DRIVER_FILES</code> and <code>HK_ENABLE_COOPMAT=1</code>. System <code>/usr</code> Mesa stays untouched. Note that this is packaging separation only, not a security sandbox: both ICDs still run under your user UID and <code>/dev/dri/renderD*</code>.</p>
+<p>One compiler bug took real digging on <code>MUL_MAT_ID f32 n=129</code> and <code>FLASH_ATTN_EXT q4_0/hsk=96</code>. Under heavy register pressure, AGX's register allocator could mark a last-used input <code>A</code> or <code>B</code> as dead early and assign the <code>0x6f</code> destination <code>D</code> to the same register range. Adding an explicit early-kill guard in <code>agx_register_allocate.c</code> stopped the corruption while keeping in-place <code>D == C</code> accumulation intact:</p>
+<pre><code>is_mma &amp;&amp; (s &lt; 2 || agx_is_equiv(I-&gt;src[s], I-&gt;src[0]) || agx_is_equiv(I-&gt;src[s], I-&gt;src[1]))</code></pre>
+<p>Here is what <code>0x6f</code> changes in the compiled <code>matmul_f16</code> shader on AGX (<code>VK_KHR_pipeline_executable_properties</code>):</p>
+<div style="overflow-x:auto;margin:20px 0;">
+<table>
+<thead><tr><th>Metric</th><th>Scalar Honeykrisp</th><th>Sandrune AGX <code>0x6f</code> (<code>--coopmat</code>)</th><th>Delta</th></tr></thead>
+<tbody>
+<tr><td>Total AGX instructions</td><td><code>2,640</code></td><td><strong><code>1,850</code></strong></td><td><strong><code>-29.9%</code></strong></td></tr>
+<tr><td>ALU instructions</td><td><code>2,133</code></td><td><strong><code>1,185</code></strong></td><td><strong><code>-44.4%</code></strong></td></tr>
+<tr><td>GPRs used</td><td><code>105</code></td><td><strong><code>95</code></strong></td><td><strong><code>-9.5%</code></strong></td></tr>
+<tr><td>Max occupancy (threads/core)</td><td><code>896</code></td><td><strong><code>1,024</code></strong></td><td><strong><code>+14.3%</code></strong></td></tr>
+<tr><td>Register spills</td><td><code>0</code></td><td><strong><code>0</code></strong></td><td><strong><code>0</code> spills</strong></td></tr>
+</tbody>
+</table>
+</div>
+<p>End-to-end dense prefill (<code>llama-bench -ngl 99 -fa 1 -p 512 -n 0 -r 3</code>, M1 Pro <code>Vulkan0</code>):</p>
+<div style="overflow-x:auto;margin:20px 0;">
+<table>
+<thead><tr><th>Model</th><th>Stock <code>Mesa 26.3.1</code></th><th>Sandrune <code>--coopmat</code> (<code>Mesa 27.0-dev</code>)</th><th>Speedup</th></tr></thead>
+<tbody>
+<tr><td><code>embeddinggemma-2-Q8_0</code> (<code>pp512</code>, <code>-r 3</code>)</td><td><code>1,416.04 &plusmn; 20.41 t/s</code></td><td><strong><code>2,723.46 &plusmn; 23.74 t/s</code></strong></td><td><strong><code>+92.3%</code></strong> (<code>1.92x</code>)</td></tr>
+<tr><td><code>LFM3-Omni-2B-Q4_K_M</code> (<code>pp512</code>, <code>-r 3</code>)</td><td><code>330.74 &plusmn; 0.47 t/s</code></td><td><strong><code>504.45 &plusmn; 3.44 t/s</code></strong></td><td><strong><code>+52.5%</code></strong> (<code>1.53x</code>)</td></tr>
+</tbody>
+</table>
+</div>
+<p>Isolated <code>MUL_MAT</code> (<code>4096 x 512 x 14336</code>) hits <strong><code>1.45 TFLOPS</code></strong> on <code>q8_0</code> (<code>+49.2%</code>) and <strong><code>1.41 TFLOPS</code></strong> on <code>q4_K</code> (<code>+48.0%</code>).</p>
+<p>One caveat: <code>--coopmat</code> does <strong>not</strong> speed up <code>Bonsai-27B-Q1_0</code>. Because <code>Q1_0</code> runs on integer <code>bitCount()</code> popcount shaders, <code>Bonsai-27B-Q1_0</code> with <code>--coopmat</code> measured <code>15.83 &plusmn; 0.30 t/s</code> <code>tg64</code>, within measurement noise of <code>15.53 &plusmn; 0.03 t/s</code> on stock <code>Mesa 26.3.1</code>. Skip the Mesa patch if you only want 1-bit decode.</p>
+
+<h2>5. Surviving 16 GB Unified Memory (Zero-Bounce UMA) and Omarchy UX</h2>
+<p><img src="/static/brand/projects/sandrune-promo-numbers.webp" alt="Sandrune 0.4 six verified M1 Pro receipts: 15.53 tok/s decode, 5.22x matvec, +92.3% coopmat prefill, 3.43x MoE, 0 MiB UMA bloat, 2.31x popcnt vs LUT4" width="1600" height="900" loading="lazy" style="width:100%;height:auto;border-radius:12px;margin:20px 0;"></p>
+<p>On a 16 GB Linux Mac, duplicate RAM hurts worse than a 5% slower shader. I measured page-cache residency with <code>mincore()</code> on <code>LFM3-Omni-2B-Q4_K_M.gguf</code> (<code>1,048.7 MiB</code>, <code>67,117</code> 16 KiB pages) right after loading into <code>Vulkan0</code>:</p>
+<ul>
+<li>Stock loader (<code>SANDRUNE_DISABLE_UMA_FADVISE=1</code>) left <strong><code>7,401</code> to <code>52,416</code> of <code>67,117</code> pages</strong> (<code>115.6</code> to <code>819.0 MiB</code>) sitting in Linux page cache next to the GPU buffer.</li>
+<li>Sandrune (<code>posix_fadvise(POSIX_FADV_DONTNEED)</code> across both <code>mmap</code> and <code>read()</code>, paired with <code>--load-mode dio</code>) left <strong><code>0 / 67,117</code> pages (<code>0.0 MiB</code>)</strong> cached.</li>
+</ul>
+<p>Cold starts also skip SPIR-V recompilation via an atomic, self-healing <code>VkPipelineCache</code> (<code>$XDG_CACHE_HOME/sandrune/vk_pipeline_cache_*.bin</code>, written through <code>.tmp.&lt;pid&gt;</code> + <code>rename()</code>).</p>
+<p>On top of the engine sits a Linux control plane built for Omarchy and Asahi users. The <code>sandrune</code> CLI handles <code>doctor</code>, <code>models</code>, <code>advise</code>, <code>bench</code>, <code>prof</code>, <code>waybar</code>, <code>serve</code>, and <code>preload</code>, and auto-detects <code>./build-sandrune/bin</code> on a fresh clone. <code>sandrune-tui</code> is a zero-dependency Python <code>curses</code> dashboard that inherits your terminal's ANSI 16-color theme and shows live Vulkan <code>0x6f</code> status, UMA memory, <code>macsmc_hwmon</code> watts and fans, active <code>systemd --user</code> units, and local GGUF fit tags.</p>
+<p>For desktop integration, the repo includes a Waybar widget, a Hyprland floating window bind (<code>Super+Shift+I</code>), an Arch/Omarchy <code>PKGBUILD</code>, declarative 16 GB TOML recipes, and per-unit <code>systemd --user</code> cgroup memory limits (<code>MemoryHigh</code>/<code>MemoryMax</code>). Those limits contain a single server process; co-resident desktop apps still share the 16 GB pool.</p>
+
+<h2>6. Verification, Honest Boundaries, and <code>v0.5</code></h2>
+<p>Every benchmark post should be blunt about what was tested and what was not.</p>
+<p><strong>Operator coverage:</strong> <code>15,268 / 15,268</code> <code>test-backend-ops</code> cases pass on Apple M1 Pro <code>Vulkan0</code> (<code>HK_ENABLE_COOPMAT=1</code>). That covers 16 supported GGML op families (including <code>MUL_MAT</code>, <code>MUL_MAT_ID</code>, <code>FLASH_ATTN_EXT</code>, <code>GET_ROWS</code>, <code>ROPE</code>, and <code>RMS_NORM</code>) and 30 GGUF dtypes. It is 16 of 100 GGML ops, not a substitute for Khronos Vulkan CTS (<code>dEQP-VK.compute.cooperative_matrix.*</code>). Until CTS passes, <code>--coopmat</code> stays opt-in.</p>
+<p><strong>Formal models and fuzzing:</strong> <code>tools/sandrune/verify_formal.py</code> runs <code>8/8</code> checks in green CI. Checks 1 to 7 verify hand-transcribed Python models of the math and protocol rules: Z3 bijection of the 32-lane <code>0x6f</code> layout, Z3 encoder bitfield collision checks, Z3 1-element popcount identity, Z3 <code>agx_ra</code> guard, Z3 cgroup bounds, a 55-state BFS cache model, and SymPy <code>144 B</code> alignment. They do not formally verify C++ or GLSL compiler output. Check 8 directly imports and fuzzes production <code>tools/sandrune/sandrune</code> across <code>1,700</code> Hypothesis cases, and caught a real <code>ALIAS_RE</code> <code>".."</code> bug before launch.</p>
+<p><strong>Hardware and security scope:</strong> Only Apple M1 Pro (<code>G13S C0</code>) has been tested on real silicon so far. I have not run a same-machine macOS Metal head-to-head <code>llama-bench</code> baseline yet, so I make no speed claim against Metal. Also, <code>llama-server</code> serves unauthenticated HTTP without TLS; keep it on <code>127.0.0.1</code> unless it sits behind an authenticated TLS proxy or firewall.</p>
+<p><strong>What comes next in <code>v0.5</code>:</strong></p>
+<ol>
+<li>Push dense decode (<code>q4_K</code>, <code>q6_K</code>, <code>q8_0</code>) from <code>66.3%</code> toward <code>75-85%</code> of the DRAM bus via vectorized <code>uvec4</code> loads and tuned AGX dequant scheduling.</li>
+<li>Push AGX <code>0x6f</code> dense prefill from <code>1.45</code> toward <code>2.0+ TFLOPS</code> with double-buffered TG-SRAM staging and <code>8x8x8</code> vs <code>16x16x16</code> tile sweeps at zero spills.</li>
+<li>Publish a same-machine macOS Metal head-to-head <code>llama-bench</code> comparison, full WikiText-2 KL-divergence receipts, and Khronos Vulkan CTS runs across M1, M1 Pro, and M2+.</li>
+</ol>
+
+<h2>Try It in Four Commands</h2>
+<p>Tested end to end from a clean logged-out clone on Apple M1 Pro (<code>Asahi / Omarchy Linux</code>, <code>Mesa 26.3.1</code>, no Ninja required). <code>sandrune</code> auto-detects <code>./build-sandrune/bin</code>, and <code>bench</code> defaults to <code>--pp 16,512 --tg 64 --reps 3</code>:</p>
+<pre><code>git clone https://github.com/KyaniteLabs/sandrune.git &amp;&amp; cd sandrune
+cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHARED_LIBS=ON &amp;&amp; cmake --build build-sandrune -j "$(nproc)"
+./tools/sandrune/sandrune doctor
+./tools/sandrune/sandrune bench --compare-stock ~/models/Bonsai-27B-Q1_0.gguf</code></pre>
+<p>If you run Sandrune on an M1, M1 Pro/Max/Ultra, M2, M3, or M4 under Asahi or Omarchy Linux, open an issue or send your <code>llama-bench</code> numbers, good or bad: <a href="https://github.com/KyaniteLabs/sandrune" rel="noopener">github.com/KyaniteLabs/sandrune</a>.</p>
+<p><em>Disclosure: AI coding agents assisted with shader drafting, auditing, and documentation under my direction, line-by-line review, and live Apple M1 Pro verification. Built at <a href="https://github.com/KyaniteLabs" rel="noopener">KyaniteLabs</a> on <a href="https://github.com/ggml-org/llama.cpp" rel="noopener">ggml-org/llama.cpp</a> and <a href="https://github.com/PrismML-Eng/llama.cpp" rel="noopener">PrismML-Eng/llama.cpp</a> (MIT License).</em></p>
+""",
+    },
+    {
         "slug": "one-demo-once",
         "title": "One demo, once",
         "category": "Essay",
@@ -2179,6 +2366,58 @@ PUBLIC_PROJECTS_ES = [
 ]
 
 BLOG_COPY_ES = {
+    "sandrune-apple-silicon-linux": {
+        "slug": "sandrune-apple-silicon-linux",
+        "title": "Sandrune: Cómo ejecutar un LLM de 27B en 1 bit a 15.5 tok/s en una MacBook Pro de 16 GB con Linux",
+        "category": "Sistemas / Apple Silicon Linux",
+        "read_time": "10 min",
+        "primary_keyword": "inferencia LLM Vulkan Apple Silicon Linux",
+        "seo_title": "Sandrune: LLM de 27B en 1 bit a 15.5 tok/s en una MacBook Pro de 16 GB con Linux",
+        "meta_description": "Sandrune logra 15.53 tok/s en Bonsai-27B 1-bit en M1 Pro con Asahi/Omarchy Linux (2.58x sobre llama.cpp upstream) con kernels Vulkan bajo MIT.",
+        "excerpt": "Kernels de popcount en planos de bits, batching MoE, memoria unificada de 16 GB sin duplicación en page cache, un parche opcional de 13 archivos para Mesa AGX 0x6f y los cinco caminos que descarté en silicio M1 Pro.",
+        "language": "es",
+        "body": """
+<p><img src="/static/brand/projects/sandrune-hero.webp" alt="Sandrune por KyaniteLabs: Inferencia LLM local en Vulkan para Apple Silicon Linux" width="1600" height="720" style="width:100%;height:auto;border-radius:12px;margin:0 0 24px;"></p>
+<p><small>Por <a href="https://x.com/KyaniteLabs_" rel="noopener">Simon Gonzalez De Cruz</a> &middot; 2026-12-10 &middot; <a href="https://github.com/KyaniteLabs/sandrune" rel="noopener">github.com/KyaniteLabs/sandrune</a> (<a href="https://github.com/KyaniteLabs/sandrune/releases/tag/v0.4.0" rel="noopener">v0.4.0, MIT</a>)</small></p>
+<p>Un modelo de 27 mil millones de parámetros ya decodifica a <strong>15.53 tokens por segundo</strong> en mi MacBook Pro M1 Pro de 16 GB (2021) con Linux.</p>
+<p>Corre en Asahi y Omarchy Linux sobre <code>Mesa 26.3.1</code> estándar con Vulkan Honeykrisp. Sin macOS, sin Metal, sin MLX y sin parches al kernel ni al driver.</p>
+<p>En la misma laptop, <code>ggml-org/llama.cpp</code> upstream sin modificar (<code>03ab4fa</code>) ejecuta el mismo modelo en 1 bit (<a href="https://huggingface.co/prism-ml/Bonsai-27B-gguf" rel="noopener"><code>prism-ml/Bonsai-27B-gguf</code></a>, <code>Bonsai-27B-Q1_0.gguf</code>, 3.53 GiB) a <strong>6.03 tok/s</strong>. Los kernels Vulkan de <a href="https://github.com/KyaniteLabs/sandrune/releases/tag/v0.4.0" rel="noopener"><strong>Sandrune v0.4.0</strong></a> (MIT) suben la decodificación a <strong>15.53 tok/s</strong> (<code>2.58x</code>), el prefill de 16 tokens de <strong>5.65 a 33.27 tok/s</strong> (<code>5.89x</code>) y el prefill de 512 tokens de <strong>24.95 a 50.52 tok/s</strong> (<code>2.02x</code>). La salida greedy de 64 tokens es idéntica bit a bit a la referencia FP32.</p>
+<p><img src="/static/brand/projects/sandrune-promo-hero.webp" alt="Resumen de benchmarks de Sandrune 0.4 en Apple M1 Pro 16 GB Linux" width="1600" height="900" loading="lazy" style="width:100%;height:auto;border-radius:12px;margin:20px 0;"></p>
+
+<h2>Resultados principales (Apple MacBook Pro 14" M1 Pro, <code>-r 3</code>)</h2>
+<p>Instrumento: <code>llama-bench -m Bonsai-27B-Q1_0.gguf -ngl 99 -fa 1 -p 16,512 -n 64 -r 3</code> sobre <code>Apple M1 Pro (G13S C0)</code>, <code>15.3 GiB</code> UMA, <code>Linux 7.2.12-3-1-ARCH</code> y <code>Mesa 26.3.1-arch1.3</code>:</p>
+<div style="overflow-x:auto;margin:20px 0;">
+<table>
+<thead><tr><th>Carga</th><th>Upstream <code>llama.cpp</code> (<code>03ab4fa</code>)</th><th>Mismo binario sin kernels (<code>--compare-stock</code>)</th><th>Sandrune <code>0.4</code> (<code>Mesa 26.3.1</code>)</th><th>Aceleración vs Upstream</th></tr></thead>
+<tbody>
+<tr><td><code>Bonsai-27B-Q1_0</code> (<code>tg64</code>)</td><td><code>6.03 &plusmn; 0.02 t/s</code></td><td><code>4.10 &plusmn; 0.02 t/s</code> <em>(4.64 solo popcnt off)</em></td><td><strong><code>15.53 &plusmn; 0.03 t/s</code></strong></td><td><strong><code>2.58x</code></strong> (<code>3.79x</code> vs kernels off)</td></tr>
+<tr><td><code>Bonsai-27B-Q1_0</code> (<code>pp16</code>)</td><td><code>5.65 &plusmn; 0.01 t/s</code></td><td><code>5.63 &plusmn; 0.02 t/s</code> <em>(16.79 solo popcnt off)</em></td><td><strong><code>33.27 &plusmn; 0.04 t/s</code></strong></td><td><strong><code>5.89x</code></strong></td></tr>
+<tr><td><code>Bonsai-27B-Q1_0</code> (<code>pp512</code>)</td><td><code>24.95 &plusmn; 0.02 t/s</code></td><td><code>24.95 &plusmn; 0.01 t/s</code></td><td><strong><code>50.52 &plusmn; 0.06 t/s</code></strong></td><td><strong><code>2.02x</code></strong></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Qué corrige Sandrune en Apple Silicon Linux</h2>
+<ul>
+<li><strong>Popcount en planos de bits sin <code>pcw</code> + superbloques <code>SB8</code> de 144 B:</strong> aprovecha <code>bitCount()</code> de un ciclo en AGX y cargas vectoriales <code>uvec4</code> alineadas a 16 bytes (<code>5.22x</code> en <code>B=8</code> por defecto a <code>127.72 us</code>; <code>5.75x</code> y <code>1.01 TFLOPS</code> en <code>B=4</code> opt-in), con paridad greedy 64/64 exacta (<code>sha256: ddfce75bbc52c03731718c402ba5199bd1d61df4bc6dcd8f760ff9e68174ed5e</code>).</li>
+<li><strong>Batching MoE y cliffs de despacho en Honeykrisp:</strong> habilita <code>mul_mat_s</code> y <code>mul_mat_id_s</code>, selecciona tiles por tokens promedio por experto (<code>tpe</code>) y activa <code>MMID_BATCH</code> + <code>prefer_f16_b</code> para lograr <strong><code>3.43x</code></strong> en <code>MUL_MAT_ID q4_K</code> (<code>32x8</code>: <code>2,964.6 -&gt; 863.7 us</code>) y <strong><code>566.1 GFLOPS</code></strong> en <code>n=512</code>.</li>
+<li><strong>Parche opcional de 13 archivos para Mesa <code>27.0-dev</code> (<code>--coopmat</code>, <code>AGX 0x6f</code>):</strong> compilado en un prefijo de usuario separado sin tocar <code>/usr</code> (separación de empaquetado, no sandbox). Sube el prefill denso <code>pp512</code> (<code>-r 3</code>) en <strong><code>+92.3%</code></strong> en <code>embeddinggemma-2-Q8_0</code> (<code>1,416 -&gt; 2,723 t/s</code>) y <strong><code>+52.5%</code></strong> en <code>LFM3-Omni-2B-Q4_K_M</code> (<code>331 -&gt; 504 t/s</code>). Basado en trabajo previo de <a href="https://github.com/dougallj/applegpu" rel="noopener"><code>dougallj/applegpu</code></a>, <a href="https://github.com/netlinux-ai" rel="noopener"><code>netlinux-ai</code></a>, <a href="https://x.com/JoshuaSWarren" rel="noopener"><code>@JoshuaSWarren</code></a>, <a href="https://github.com/omacom/mesa" rel="noopener"><code>omacom/mesa</code></a> y Asahi/Mesa Honeykrisp.</li>
+<li><strong>Memoria unificada de 16 GB sin duplicación (<code>mincore()</code>):</strong> <code>posix_fadvise(POSIX_FADV_DONTNEED)</code> + <code>--load-mode dio</code> dejan <strong><code>0 / 67,117</code> páginas (<code>0.0 MiB</code>)</strong> retenidas en page cache frente a <code>115.6-819.0 MiB</code> en el cargador estándar. Incluye CLI <code>sandrune</code>, <code>sandrune-tui</code>, widget de Waybar, atajo de Hyprland y <code>PKGBUILD</code> para Omarchy/Arch.</li>
+</ul>
+<p><img src="/static/brand/projects/sandrune-promo-numbers.webp" alt="Seis resultados verificados de Sandrune 0.4 en MacBook Pro M1 Pro 16 GB Linux" width="1600" height="900" loading="lazy" style="width:100%;height:auto;border-radius:12px;margin:20px 0;"></p>
+
+<h2>Los cinco caminos que descarté</h2>
+<p>En silicio real, el <strong>LUT4</strong> en memoria threadgroup venció al dequant FP32 por <code>2.27x</code> (<code>294.51 us</code>), pero <code>bitCount()</code> puro lo superó por otros <strong><code>2.31x</code></strong> (<code>127.72 us</code>) por conflictos de bancos en SRAM. También descarté un kernel FP16 sign-select (<code>2.15x</code> más lento, eliminado), reemplacé <code>GGML_VK_PERF_LOGGER</code> por timestamps concurrentes <code>SANDRUNE_PROF=1</code> tras ver distorsión de barreras (<code>-22.4%</code> aparente vs <code>+2.3%</code> real), revertí <code>q4_K</code> <code>nr=2</code> (<code>-10.3%</code> de regresión por registros) y descarté dividir capas 70/30 entre GPU y CPU NEON (<code>6.70 t/s</code>).</p>
+
+<h2>Pruébalo en cuatro comandos</h2>
+<pre><code>git clone https://github.com/KyaniteLabs/sandrune.git &amp;&amp; cd sandrune
+cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHARED_LIBS=ON &amp;&amp; cmake --build build-sandrune -j "$(nproc)"
+./tools/sandrune/sandrune doctor
+./tools/sandrune/sandrune bench --compare-stock ~/models/Bonsai-27B-Q1_0.gguf</code></pre>
+<p>Verificado en un clon limpio en Apple M1 Pro (<code>15,268/15,268</code> casos de <code>test-backend-ops</code> en 16 familias de ops; Vulkan CTS pendiente; sin comparación directa con macOS Metal todavía; mantén <code>llama-server</code> en <code>127.0.0.1</code> sin TLS). Código y detalles técnicos completos (en inglés) en <a href="/blog/sandrune-apple-silicon-linux">la versión EN</a> y en <a href="https://github.com/KyaniteLabs/sandrune" rel="noopener">github.com/KyaniteLabs/sandrune</a>.</p>
+<p><em>Transparencia: agentes de código IA asistieron con borradores de shaders, auditoría y documentación bajo mi dirección, revisión línea por línea y verificación en Apple M1 Pro. Construido en <a href="https://github.com/KyaniteLabs" rel="noopener">KyaniteLabs</a> sobre <a href="https://github.com/ggml-org/llama.cpp" rel="noopener">ggml-org/llama.cpp</a> y <a href="https://github.com/PrismML-Eng/llama.cpp" rel="noopener">PrismML-Eng/llama.cpp</a> (Licencia MIT).</em></p>
+""",
+    },
     "two-models-one-mini-pc-paired-numbers": {
         "slug": 'two-models-one-mini-pc-paired-numbers',
         "title": 'Dos modelos, una mini-PC de $1,400: los números emparejados, fracasos incluidos',
