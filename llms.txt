@@ -8,6 +8,7 @@ Kyanite Labs is the public organization landing surface at https://kyanitelabs.t
 
 ## Products and tools
 
+- Sandrune: Apple Silicon Linux LLM inference via Vulkan llama.cpp tuned for Mesa Honeykrisp (1-bit Q1_0 popcount kernels, MoE batching, zero-bounce 16 GB loading, MIT) — https://github.com/KyaniteLabs/sandrune
 - Kinocut: guardrailed local-first video editing MCP server, Python library, and CLI — https://kinocut.dev/
 - TasteCheck: evidence-backed frontend taste and ship-gate toolkit — https://github.com/KyaniteLabs/tastecheck
 - CheckYourself: local-first completion-evidence review for AI-built apps — https://github.com/KyaniteLabs/checkyourself

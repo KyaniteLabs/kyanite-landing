@@ -635,6 +635,18 @@ for _plugin in HERMES_PLUGINS:
 
 PUBLIC_PROJECTS = [
     {
+        "name": "Sandrune",
+        "url": "https://github.com/KyaniteLabs/sandrune",
+        "repo": "https://github.com/KyaniteLabs/sandrune",
+        "description": "Apple Silicon Linux LLM inference: Vulkan llama.cpp tuned for Mesa Honeykrisp with 1-bit Q1_0 popcount kernels, MoE batching, and zero-bounce 16 GB loading (15.53 vs 6.03 tok/s on M1 Pro Bonsai-27B). MIT.",
+        "tag": "Apple Silicon LLM",
+        "tile_code": "SR",
+        "language": "C++ / GLSL",
+        "updated": "2026-12-10",
+        "image": "/static/brand/projects/sandrune-promo-hero.webp",
+        "proof_role": "Proves local 27B 1-bit decoding and fast MoE/dense prefill on Apple Silicon Linux using stock Mesa 26.3.1, plus an opt-in 13-file AGX 0x6f cooperative-matrix patch.",
+    },
+    {
         "name": "Kinocut",
         "url": "https://kinocut.dev",
         "repo": "https://github.com/KyaniteLabs/kinocut",
@@ -2283,6 +2295,11 @@ LEGACY_BLOG_SLUGS = {
 }
 
 PROJECT_COPY_ES = {
+    "Sandrune": {
+        "description": "Inferencia LLM local en Apple Silicon Linux: llama.cpp en Vulkan afinado para Mesa Honeykrisp con kernels popcount Q1_0 de 1 bit, batching MoE y carga sin duplicacion en 16 GB (15.53 vs 6.03 tok/s en M1 Pro Bonsai-27B). MIT.",
+        "tag": "LLM Apple Silicon",
+        "proof_role": "Demuestra decodificacion local de un modelo 27B en 1 bit y prefill rapido en Apple Silicon Linux con Mesa 26.3.1 estandar, mas un parche opt-in de 13 archivos para matrices cooperativas AGX 0x6f.",
+    },
     "devarch-framework": {
         "description": "Marco de arqueologia de repositorios para leer historial de commits, detectar señales, correr 6 vectores de analisis y generar reportes de ingenieria.",
         "tag": "Inteligencia de repos",
@@ -4896,7 +4913,7 @@ KyaniteLabs is operated by [Simon Gonzalez De Cruz / PuenteWorks]({PUENTEWORKS_U
 
 ## Kyanite Products and Paid Paths
 
-- Open-source tools: public KyaniteLabs repositories such as Kinocut, Epoch, DialectOS, openglaze, and repo-learning tools.
+- Open-source tools: public KyaniteLabs repositories such as Sandrune, Kinocut, Epoch, DialectOS, openglaze, and repo-learning tools.
 - Implementation and advising: setup, adaptation, integration, docs, training, and handoff that gets Kyanite tools working.
 - Build notes and media: public writing and videos that explain the tools, learning process, and experiments.
 
