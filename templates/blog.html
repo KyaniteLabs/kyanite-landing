@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05070b">
   <title>Blog / Lab Notes — KyaniteLabs Builds and Learning</title>
   <meta name="description" content="Published KyaniteLabs notes on open-source AI tools, MCP systems, agentic media, developer learning, products, and implementation field notes.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -10,6 +12,8 @@
   <meta property="og:description" content="Build logs, Kinocut notes, agent-system essays, learning notes, and implementation field notes.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kyanitelabs.tech/blog">
+  <meta property="og:image" content="https://kyanitelabs.tech/static/brand/kyanite-open-graph-generated-original-1200x630.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://kyanitelabs.tech/blog">
   <link rel="alternate" type="text/plain" title="KyaniteLabs AI-readable brief" href="https://kyanitelabs.tech/llms.txt">
   <link rel="alternate" type="text/plain" title="KyaniteLabs full AI-readable context" href="https://kyanitelabs.tech/llms-full.txt">
@@ -53,9 +57,9 @@
   }
   </script>
   <link rel="icon" type="image/png" href="/static/brand/kyanite-icon-voronoi-64x64.png">
-  <link rel="stylesheet" href="/static/css/kyanite-system.css?v=20260601-structure-pass">
+  <link rel="stylesheet" href="/static/css/kyanite-system.css?v=portfolio-3">
   <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/posthog.js';document.body.appendChild(s);},0);},{once:true});</script>
-  <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/js/kyanite-nav.js?v=20260601-public-projects';document.body.appendChild(s);},0);},{once:true});</script>
+  <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/js/kyanite-nav.js?v=portfolio-2';document.body.appendChild(s);},0);},{once:true});</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -63,16 +67,12 @@
     <nav class="nav container" aria-label="Primary">
       <a class="brand-mark" href="/"><img src="/static/brand/kyanite-icon-voronoi-64x64.png" alt="" width="64" height="64" aria-hidden="true">KyaniteLabs</a>
       <div class="nav-links">
-        <a href="/#proof">Projects</a>
-        <a href="/implementation">Implementation</a>
-        <a class="active" href="/blog">Lab Notes</a>
-        <a href="/magnets">Free Resources</a>
-        <a href="/shop">Shop</a>
+        <a href="/projects">Projects</a>
+        <a href="/#plugins">Hermes plugins</a>
+        <a class="active" aria-current="page" href="/blog">Lab notes</a>
         <a href="/about">About</a>
-        <a href="/#contact">Contact</a>
-        <a href="https://puenteworks.com">PuenteWorks</a>
-        <a class="nav-cta" href="/implementation/intake">Implementation Help</a>
         <a class="language-link" href="/es/blog" hreflang="es" lang="es">ES</a>
+        <a class="nav-cta" href="/implementation">Get setup help</a>
       </div>
     </nav>
   </header>
@@ -80,8 +80,8 @@
   <main id="main">
     <section class="page-hero">
       <div class="container page-hero-inner">
-        <div class="eyebrow">Blog // Lab Notes</div>
-        <h1>Published lab notes only.</h1>
+        <div class="eyebrow">KyaniteLabs</div>
+        <h1>Lab notes</h1>
         <p><strong>KyaniteLabs publishes notes after there is a real build, lesson, product, or workflow to explain.</strong> The blog covers open-source AI tools, MCP systems, agentic media, developer learning, implementation notes, and the work behind the proof.</p>
       </div>
     </section>
@@ -91,7 +91,7 @@
         <div class="grid-3">
           {% for post in posts %}
           <a class="post-card fade-up" href="/blog/{{ post.slug }}" aria-label="{{ post.title }}">
-            <span class="editorial-cover" data-label="{{ post.category }}" aria-hidden="true"></span>
+            <time datetime="{{ post.date }}">{{ post.date }}</time>
             <div class="post-meta"><span>{{ post.category }}</span><span>{{ post.primary_keyword }}</span></div>
             <span class="post-title">{{ post.title }}</span>
             <p>{{ post.excerpt }}</p>
@@ -101,34 +101,9 @@
       </div>
     </section>
 
-    <section>
-      <div class="container">
-        <div class="section-head">
-          <div class="section-label">Public Proof Inputs</div>
-          <h2 class="section-title">The repos are proof before the pitch.</h2>
-          <p class="section-sub">Public repositories show what Kyanite builds, learns, breaks, fixes, and releases. The paid path helps people get those tools working in real environments.</p>
-        </div>
-        <div class="grid-4">
-          {% for project in public_projects %}
-          <a class="project-card fade-up" href="{{ project.url }}" target="_blank" rel="noopener noreferrer">
-            {% if project.image %}
-            <figure class="project-visual" aria-hidden="true">
-              <img data-src="{{ project.image }}" alt="" width="1672" height="941" loading="lazy" decoding="async" fetchpriority="low" aria-hidden="true">
-            </figure>
-            {% endif %}
-            <span class="project-card-body">
-              <span class="project-card-kicker">
-                <span class="project-tag">{{ project.tag }}</span>
-                <span class="tile-code">{{ project.tile_code }}</span>
-              </span>
-              <span class="project-name">{{ project.name }}</span>
-              <span class="project-description">{{ project.proof_role }}</span>
-            </span>
-          </a>
-          {% endfor %}
-        </div>
-      </div>
-    </section>
+    <div class="container">
+      <a class="btn btn-secondary" href="/projects">Explore projects</a>
+    </div>
   </main>
 
   <footer class="footer">
@@ -139,11 +114,12 @@
           <p>Agent-native tools, public proof, and notes from the build floor.</p>
         </div>
         <div><h4>Blog</h4>{% for post in posts[:3] %}<a href="/blog/{{ post.slug }}">{{ post.title }}</a>{% endfor %}</div>
-        <div><h4>Work</h4><a href="/about">About</a><a href="/#proof">Public repos</a><a href="/implementation">Implementation Help</a></div>
+        <div><h4>Work</h4><a href="/about">About</a><a href="/projects">Public repos</a><a href="/implementation">Implementation Help</a></div>
         <div><h4>Contact</h4><a href="https://puenteworks.com">PuenteWorks</a><a href="mailto:info@kyanitelabs.tech">info@kyanitelabs.tech</a></div>
       </div>
       <div class="footer-bottom"><span>&copy; 2026 KyaniteLabs.</span><span>KyaniteLabs is operated by <a href="https://puenteworks.com">Simon Gonzalez De Cruz / PuenteWorks</a>.</span></div>
     </div>
+    <div class="container legal-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
   </footer>
 
   <script>

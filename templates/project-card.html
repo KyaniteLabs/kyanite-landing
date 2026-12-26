@@ -1,0 +1,13 @@
+<a class="work" href="{{ p.path }}" data-group="{{ p.group }}" data-status="{{ p.kind }}"
+   data-key="{{ p.slug }}" data-aliases="{{ aliases.get(p.slug, [])|join(' ') if aliases is defined else '' }}">
+  {% if p.image %}
+    <div class="product-art {{ p.art }}" data-product="{{ p.slug }}">
+      <img src="{{ p.image }}" alt="" aria-hidden="true" decoding="sync">
+    </div>
+  {% endif %}
+  <div class="work-copy">
+    <span class="work-tag">{{ p.tag }}{% if p.plugin %} · Hermes{% endif %}</span>
+    <h3>{{ p.name }} <span aria-hidden="true">↗</span></h3>
+    <p>{{ p.description }}</p>
+  </div>
+</a>

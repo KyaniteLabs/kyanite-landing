@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="{{ 'es' if es else 'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+  <meta name="description" content="{{ description }}">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05070b">
+  <link rel="canonical" href="{{ canonical_base }}{{ prefix }}{{ path }}">
+  <link rel="alternate" hreflang="en" href="{{ canonical_base }}{{ path }}">
+  <link rel="alternate" hreflang="es" href="{{ canonical_base }}/es{{ path }}">
+  <link rel="alternate" hreflang="x-default" href="{{ canonical_base }}{{ path }}">
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml">
+  <link rel="alternate" type="text/plain" title="KyaniteLabs" href="/llms.txt">
+  <link rel="alternate" type="text/plain" title="KyaniteLabs Full" href="/llms-full.txt">
+  <link rel="alternate" type="application/rss+xml" title="KyaniteLabs RSS" href="/feed.xml">
+  <meta property="og:site_name" content="KyaniteLabs">
+  <meta property="og:title" content="{{ title }}">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ canonical_base }}{{ prefix }}{{ path }}">
+  {% set cover = project.image if project and project.art == 'panel' else '/static/brand/kyanite-open-graph-generated-original-1200x630.png' %}
+  <meta property="og:image" content="{{ canonical_base }}{{ cover }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ title }}">
+  <meta name="twitter:description" content="{{ description }}">
+  <meta name="twitter:image" content="{{ canonical_base }}{{ cover }}">
+  <link rel="icon" href="/static/brand/kyanite-icon-voronoi-64x64.png">
+  <link rel="apple-touch-icon" href="/static/brand/kyanite-icon-voronoi-180x180.png">
+  <link rel="stylesheet" href="/static/css/kyanite-system.css?v=portfolio-3">
+  <link rel="stylesheet" href="/static/css/portfolio.css?v=portfolio-3">
+  <link rel="stylesheet" href="/static/css/product-design.css?v=portfolio-4">
+  <script src="/static/js/kyanite-nav.js?v=portfolio-2" defer></script>
+  <script src="/static/js/kyanite-webmcp.js" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body class="portfolio">
+  <a class="skip-link" href="#main">{{ 'Saltar al contenido' if es else 'Skip to content' }}</a>
+  <header class="topbar">
+    <nav class="nav container" aria-label="{{ 'Principal' if es else 'Primary' }}">
+      <a class="brand-mark" href="{{ prefix }}/"><img src="/static/brand/kyanite-icon-voronoi-64x64.png" alt="" width="64" height="64" aria-hidden="true">KyaniteLabs</a>
+      <div class="nav-links">
+        <a href="{{ prefix }}/projects" {% if path == '/projects' %}aria-current="page"{% endif %}>{{ 'Proyectos' if es else 'Projects' }}</a>
+        <a href="{{ prefix }}/#plugins">{{ 'Plugins de Hermes' if es else 'Hermes plugins' }}</a>
+        <a href="{{ prefix }}/blog">{{ 'Notas' if es else 'Lab notes' }}</a>
+        <a href="{{ prefix }}/about">{{ 'El laboratorio' if es else 'About' }}</a>
+        <a class="language-link" href="{{ '' if es else '/es' }}{{ path }}" hreflang="{{ 'en' if es else 'es' }}" lang="{{ 'en' if es else 'es' }}">{{ 'EN' if es else 'ES' }}</a>
+        <a class="nav-cta" href="{{ prefix }}/implementation">{{ 'Ayuda técnica' if es else 'Get setup help' }}</a>
+      </div>
+    </nav>
+  </header>
+  <main id="main">{% block content %}{% endblock %}</main>
+  <footer class="container lab-footer">
+    <a class="brand-mark" href="{{ prefix }}/">KyaniteLabs</a>
+    <a href="{{ prefix }}/shop">{{ 'Apoyar' if es else 'Support the tools' }}</a>
+    <a href="/magnets">{{ 'Recursos (EN)' if es else 'Free resources' }}</a>
+    <a href="{{ prefix }}/#newsletter">Build Notes</a>
+    <a href="{{ prefix }}/#contact">{{ 'Contacto' if es else 'Contact' }}</a>
+    <a href="https://github.com/KyaniteLabs">GitHub</a>
+    <a href="https://puenteworks.com">PuenteWorks</a>
+    <a href="/privacy">{{ 'Privacidad (EN)' if es else 'Privacy' }}</a>
+    <a href="/terms">{{ 'Términos (EN)' if es else 'Terms' }}</a>
+  </footer>
+</body>
+</html>

@@ -1,574 +1,96 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KyaniteLabs — Plugins for Hermes Agent</title>
-  <meta name="description" content="Seven KyaniteLabs plugins in the official Hermes Agent catalog: video editing, calibrated estimates, one queue of what is blocked on you, git history, friction review, check-ins and model choice.">
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <meta name="author" content="KyaniteLabs">
-  <meta name="theme-color" content="#05070b">
-  <link rel="canonical" href="https://kyanitelabs.tech/">
-  <link rel="sitemap" type="application/xml" title="KyaniteLabs sitemap" href="https://kyanitelabs.tech/sitemap.xml">
-  <link rel="alternate" type="text/plain" title="KyaniteLabs AI-readable brief" href="https://kyanitelabs.tech/llms.txt">
-  <link rel="alternate" type="text/plain" title="KyaniteLabs full AI-readable context" href="https://kyanitelabs.tech/llms-full.txt">
-  <link rel="alternate" type="application/rss+xml" title="KyaniteLabs Blog Feed" href="https://kyanitelabs.tech/feed.xml">
-  <meta property="og:site_name" content="KyaniteLabs">
-  <meta property="og:title" content="KyaniteLabs — Plugins for Hermes Agent">
-  <meta property="og:description" content="Seven KyaniteLabs plugins in the official Hermes Agent catalog: video editing, calibrated estimates, one queue of what is blocked on you, git history, friction review, check-ins and model choice.">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://kyanitelabs.tech/">
-  <meta property="og:image" content="https://kyanitelabs.tech/static/brand/kyanite-open-graph-generated-original-1200x630.png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="KyaniteLabs glass crystal K mark">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="KyaniteLabs — Plugins for Hermes Agent">
-  <meta name="twitter:description" content="Seven KyaniteLabs plugins in the official Hermes Agent catalog: video editing, calibrated estimates, one queue of what is blocked on you, git history, friction review, check-ins and model choice.">
-  <meta name="twitter:image" content="https://kyanitelabs.tech/static/brand/kyanite-open-graph-generated-original-1200x630.png">
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": "https://kyanitelabs.tech/#organization",
-        "name": "KyaniteLabs",
-        "url": "https://kyanitelabs.tech/",
-        "logo": "https://kyanitelabs.tech/static/brand/kyanite-icon-voronoi-180x180.png",
-        "email": "info@kyanitelabs.tech",
-        "description": "Implementation-focused lab for open-source AI tools, MCP systems, media pipelines, localization QA, repo diagnostics, and public build notes.",
-        "parentOrganization": {
-          "@type": "Organization",
-          "@id": "https://puenteworks.com/#organization",
-          "name": "PuenteWorks",
-          "url": "https://puenteworks.com/"
-        },
-        "sameAs": [
-          "https://github.com/KyaniteLabs",
-          "https://www.youtube.com/@KyaniteLabs"
-        ]
-      },
-      {
-        "@type": "WebSite",
-        "@id": "https://kyanitelabs.tech/#website",
-        "url": "https://kyanitelabs.tech/",
-        "name": "KyaniteLabs",
-        "publisher": { "@id": "https://kyanitelabs.tech/#organization" },
-        "inLanguage": "en-US"
-      },
-      {
-        "@type": "Organization",
-        "@id": "https://kyanitelabs.tech/#creative-lab",
-        "name": "KyaniteLabs Implementation Lab",
-        "url": "https://kyanitelabs.tech/",
-        "provider": { "@id": "https://kyanitelabs.tech/#organization" },
-        "areaServed": "Worldwide",
-        "description": "The KyaniteLabs build surface for getting open-source AI tools, MCP systems, media pipelines, localization QA, and repo diagnostics working in real environments.",
-        "knowsAbout": ["MCP servers", "AI tools", "agentic media", "open source", "developer learning", "production readiness", "creative coding", "Spanish localization", "ceramic glaze software", "field-service software"],
-        "hasOfferCatalog": {
-          "@type": "OfferCatalog",
-          "name": "KyaniteLabs implementation paths",
-          "itemListElement": [
-            {"@type": "Offer", "name": "Implementation and Advising"},
-            {"@type": "Offer", "name": "Open-source Tool Support"},
-            {"@type": "Offer", "name": "Operator Assets"},
-            {"@type": "Offer", "name": "Agentic Media Workflow Help"}
-          ]
-        }
-      },
-      {
-        "@type": "ItemList",
-        "@id": "https://kyanitelabs.tech/#public-projects",
-        "name": "KyaniteLabs public project proof",
-        "description": "Public KyaniteLabs and Simon Gonzalez De Cruz repositories that support the site's claims.",
-        "itemListElement": [
-          {% for project in public_projects %}
-          {
-            "@type": "ListItem",
-            "position": {{ loop.index }},
-            "item": {
-              "@type": "SoftwareSourceCode",
-              "name": {{ project.name | tojson }},
-              "description": {{ project.description | tojson }},
-              "url": {{ project.url | tojson }},
-              "codeRepository": {{ (project.repo or project.url) | tojson }},
-              "programmingLanguage": {{ project.language | tojson }},
-              "dateModified": {{ project.updated | tojson }},
-              "image": "https://kyanitelabs.tech{{ project.image }}"
-            }
-          }{% if not loop.last %},{% endif %}
-          {% endfor %}
-        ]
-      }
-    ]
-  }
-  </script>
-  <link rel="icon" type="image/png" href="/static/brand/kyanite-icon-voronoi-64x64.png">
-  <link rel="apple-touch-icon" href="/static/brand/kyanite-icon-voronoi-180x180.png">
-  <link rel="stylesheet" href="/static/css/kyanite-system.css?v=20261114-hermes-plugins">
+{% extends "portfolio-base.html" %}
+{% set title = 'KyaniteLabs — IA local y herramientas creativas' if es else 'KyaniteLabs — Local AI and creative tools' %}
+{% set description = 'Explora herramientas de IA local, video, diseño y desarrollo, plugins de Hermes y experimentos reproducibles.' if es else 'Explore local AI, video editing, design and developer tools, Hermes plugins and reproducible experiments from KyaniteLabs.' %}
+{% set listed = projects|selectattr('featured')|list %}
+{% block head %}
+  {% include "portfolio-schema.html" %}
   <link rel="stylesheet" href="/static/liminal-sites/liminal-sensorium.css" data-liminal-sites-sensorium="kyanitelabs-home-sensorium-20260528">
-  <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/posthog.js';document.body.appendChild(s);},0);},{once:true});</script>
-  <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/js/kyanite-nav.js?v=20260601-public-projects';document.body.appendChild(s);},0);},{once:true});</script>
-</head>
-<body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <div class="site-shell">
-    <header class="topbar">
-      <nav class="nav container" aria-label="Primary">
-        <a class="brand-mark" href="/">
-          <img src="/static/brand/kyanite-icon-voronoi-64x64.png" alt="" width="64" height="64" aria-hidden="true">
-          KyaniteLabs
-        </a>
-        <div class="nav-links">
-          <a href="#plugins">Plugins</a>
-          <a href="#proof">Projects</a>
-          <a href="/implementation">Implementation</a>
-          <a href="/blog">Lab Notes</a>
-          <a href="/magnets">Free Resources</a>
-          <a href="/shop">Shop</a>
-          <a href="/about">About</a>
-          <a href="#contact">Contact</a>
-          <a href="https://puenteworks.com">PuenteWorks</a>
-          <a class="nav-cta" href="/implementation/intake">Start Intake</a>
-          <a class="language-link" href="/es/" hreflang="es" lang="es">ES</a>
-        </div>
-        <button class="menu-button" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu" onclick="toggleMenu()"><span></span><span></span></button>
-      </nav>
-    </header>
-    <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
-      <a href="#plugins" onclick="closeMenu()">Plugins</a>
-      <a href="#proof" onclick="closeMenu()">Projects</a>
-      <a href="/implementation">Implementation</a>
-      <a href="/blog">Lab Notes</a>
-      <a href="/magnets">Free Resources</a>
-      <a href="#newsletter" onclick="closeMenu()">Subscribe</a>
-      <a href="/shop">Shop</a>
-      <a href="/about">About</a>
-      <a href="#contact" onclick="closeMenu()">Contact</a>
-      <a href="https://puenteworks.com" onclick="closeMenu()">PuenteWorks</a>
-      <a href="/implementation/intake">Start Intake</a>
-      <a href="/es/" hreflang="es" lang="es">ES</a>
-    </div>
-
-    <main id="main">
-      <section class="hero">
-        <div class="container hero-grid">
-          <div class="hero-inner fade-up">
-            <div class="eyebrow">Plugins for Hermes Agent</div>
-            <h1><span class="brand-hero-word">KyaniteLabs</span></h1>
-            <div class="hero-line">Seven plugins in the official Hermes Agent catalog.</div>
-            <p class="lead">Each one installs with one command, at the exact commit the catalog reviewed. Each is open source and says plainly what it reads and what it sends.</p>
-            <div class="hero-actions">
-              <a class="btn btn-primary" href="#plugins">Browse the plugins</a>
-              <a class="btn btn-secondary" href="/implementation/intake">Get one working</a>
-            </div>
-            <div class="hero-proof" aria-label="Kyanite proof points">
-              <span><strong>7 plugins</strong> in the official catalog</span>
-              <span><strong>One command</strong> to install</span>
-              <span><strong>Open source</strong>, pinned to reviewed commits</span>
-            </div>
-          </div>
-          <div class="hero-logo-stage hero-instrument fade-up" aria-label="KyaniteLabs brand instrument">
-            <div class="hero-instrument-panel">
-              <div class="hi-header">
-                <span class="hi-system">KYANITE LABS / CONTROL PLANE</span>
-                <span class="hi-state">OWNER GATE</span>
-              </div>
-              <div class="hi-meta">
-                <span class="hi-index">MARK · HYBRID A</span>
-                <span class="hi-triad" aria-hidden="true"><i class="t-measure"></i><i class="t-proof"></i><i class="t-fault"></i></span>
-              </div>
-              <div class="hi-stage">
-                <div class="hi-grid" aria-hidden="true"></div>
-                <img class="hi-mark" src="/static/brand/kyanitelabs-mark-primary-transparent-v2.png" alt="KyaniteLabs glass crystal K mark" width="1024" height="1024" fetchpriority="high" decoding="async">
-</div>
-              <div class="hi-rail" aria-hidden="true"><span></span></div>
-              <div class="hi-footer">
-                <span class="hi-rule">PROOF-BACKED SYSTEMS</span>
-                <span class="hi-receipt">MEASURE · FAULT · PROOF</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="plugins" class="plugin-shelf">
-        <div class="container">
-          <div class="section-head center">
-            <div class="section-label">Hermes Agent plugins</div>
-            <h2 class="section-title">Seven plugins, one install command.</h2>
-            <p class="section-sub">Every plugin is listed in the Hermes Agent plugin catalog. Browse it from Hermes with <code>hermes plugins catalog</code>.</p>
-          </div>
-          <div class="plugin-grid">
-            {% for plugin in hermes_plugins %}
-            <article class="plugin-card fade-up" id="plugin-{{ plugin.slug }}">
-              <div class="plugin-card-head">
-                <img class="plugin-icon" src="{{ plugin.icon }}" alt="" aria-hidden="true" width="96" height="96" loading="lazy" decoding="async">
-                <div>
-                  <h3 class="plugin-name">{{ plugin.name }}</h3>
-                  <span class="project-tag">{{ plugin.tag }}</span>
-                </div>
-              </div>
-              <p class="plugin-line">{{ plugin.line }}</p>
-              <code class="plugin-install">hermes plugins install {{ plugin.slug }}</code>
-              <div class="plugin-links">
-                <a href="{{ plugin.repo }}" target="_blank" rel="noopener noreferrer">GitHub</a>
-                <a href="{{ plugin.catalog }}" target="_blank" rel="noopener noreferrer">Catalog entry</a>
-              </div>
-            </article>
-            {% endfor %}
-            <article class="plugin-card plugin-card-cta fade-up">
-              <h3 class="plugin-name">Need a hand?</h3>
-              <p class="plugin-line">We set up Hermes Agent or OpenClaw on your machine for a fixed price: a live Setup Hour for $175, or done-for-you setup for $499.</p>
-              <a class="btn btn-primary" href="/hermes-setup">See setup prices</a>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section id="proof" class="proof-wall">
-        <div class="container">
-          <div class="section-head center">
-            <div class="section-label">Public Proof</div>
-            <h2 class="section-title">The projects are the proof.</h2>
-            <p class="section-sub">Open the repo, inspect the artifact, and pick the Kyanite build closest to the blocker you want running in your environment.</p>
-          </div>
-          <div class="grid-4">
-            {% for project in public_projects %}
-            <a class="project-card fade-up" href="{{ project.url }}" target="_blank" rel="noopener noreferrer">
-              {% if project.image %}
-              <figure class="project-visual" aria-hidden="true">
-                <img data-src="{{ project.image }}" alt="" width="1672" height="941" loading="lazy" decoding="async" fetchpriority="low" aria-hidden="true">
-              </figure>
-              {% endif %}
-              <span class="project-card-body">
-                <span class="project-card-kicker">
-                  <span class="project-tag">{{ project.tag }}</span>
-                  <span class="tile-code">{{ project.tile_code }}</span>
-                </span>
-                <span class="project-name">{{ project.name }}</span>
-                <span class="project-description">{{ project.description }}</span>
-                <span class="repo-meta">{{ project.language }} // updated {{ project.updated }}</span>
-              </span>
-            </a>
-            {% endfor %}
-          </div>
-          <div class="proof-strip fade-up">
-            <span>Proof categories: MCP, readiness, media, localization, estimation, repo intelligence, creative coding, domain software, personal systems, field operations.</span>
-          </div>
-        </div>
-      </section>
-
-      <section id="support" class="band decision-band">
-        <div class="container">
-          <div class="section-head">
-            <div class="section-label">Use The Proof</div>
-            <h2 class="section-title">Choose the next move.</h2>
-            <p class="section-sub">Use the gallery as a map: install one of the tools, read the build context, or start with a smaller asset before a scoped implementation conversation.</p>
-          </div>
-          <div class="grid-3 route-grid">
-            <article class="offer-card route-card fade-up">
-              <span class="tile-code">01</span>
-              <span class="tag hot">Scoped help</span>
-              <h3>Get a project running</h3>
-              <p>For builders who want Kinocut, Epoch, DialectOS, OpenGlaze, repo diagnostics, or another Kyanite build installed, adapted, and handed off cleanly.</p>
-              <ul class="clean-list">
-                <li>Install path, config, and first successful run</li>
-                <li>Adaptation to your repo, workflow, or operating constraints</li>
-                <li>Documentation you can reuse after the call</li>
-              </ul>
-              <div class="button-row">
-                <a class="btn btn-primary" href="/implementation/intake">Start intake</a>
-              </div>
-            </article>
-            <article class="offer-card route-card fade-up">
-              <span class="tile-code">02</span>
-              <span class="tag">Lab notes</span>
-              <h3>Understand the build</h3>
-              <p>Read the notes behind the project: what the tool does, where it is useful, what still needs care, and how the implementation surface should behave.</p>
-              <ul class="clean-list">
-                <li>Kinocut video editing, localization QA, and estimation notes</li>
-                <li>Implementation checklists and product decisions</li>
-                <li>Plain facts that make the build easier to evaluate</li>
-              </ul>
-              <div class="button-row">
-                <a class="btn btn-secondary" href="/blog">Read lab notes</a>
-              </div>
-            </article>
-            <article class="offer-card route-card fade-up">
-              <span class="tile-code">03</span>
-              <span class="tag green">Assets</span>
-              <h3>Start smaller</h3>
-              <p>Use templates, workflows, and operator assets when you do not need a full implementation pass yet but want fewer blank-page starts.</p>
-              <ul class="clean-list">
-                <li>Claude Code workflows and productization templates</li>
-                <li>Useful before a scoped implementation request</li>
-                <li>Lower-commitment entry point for builders</li>
-              </ul>
-              <div class="button-row">
-                <a class="btn btn-secondary" href="/shop">Open shop</a>
-              </div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section id="blog-preview" class="lab-notes-preview">
-        <div class="container">
-          <div class="section-head">
-            <div class="section-label">Latest Lab Notes</div>
-            <h2 class="section-title">The thinking should make the tools easier to trust.</h2>
-            <p class="section-sub">Build logs and implementation notes show where a tool works, where it is rough, and what it takes to use it well.</p>
-          </div>
-          <div class="grid-3">
-            {% for post in blog_posts[:3] %}
-            <a class="post-card fade-up" href="/blog/{{ post.slug }}" aria-label="{{ post.title }}">
-              <div class="post-meta"><span>{{ post.category }}</span><span>{{ post.primary_keyword }}</span></div>
-              <span class="post-title">{{ post.title }}</span>
-              <p>{{ post.excerpt }}</p>
-            </a>
-            {% endfor %}
-          </div>
-          <div class="button-row">
-            <a class="btn btn-secondary" href="/blog">Read all notes</a>
-          </div>
-        </div>
-      </section>
-
-      <section id="newsletter" class="band newsletter-band">
-        <div class="container">
-          <div class="split-panel newsletter-split">
-            <div class="card fade-up">
-              <div class="section-label">Kyanite Build Notes</div>
-              <h2 class="section-title">Follow the useful builds.</h2>
-              <p class="section-sub">Get short notes when a Kyanite tool, product, or field note is worth inspecting: MCP servers, media pipelines, repo diagnostics, localization QA, implementation lessons, and useful weird software.</p>
-              <ul class="clean-list">
-                <li>Only public build notes and practical implementation signals.</li>
-                <li>No scraped lists, generic AI newsletter noise, or purchased audiences.</li>
-                <li>Unsubscribe whenever the notes stop being useful.</li>
-              </ul>
-            </div>
-            <div class="form-panel fade-up" aria-labelledby="newsletter-title">
-              <div class="section-label" id="newsletter-title">Newsletter</div>
-              <div class="status" id="newsletterSuccess" role="status" aria-live="polite">You are on the Kyanite Build Notes list.</div>
-              <div class="status" id="newsletterError" role="status" aria-live="polite"></div>
-              <form id="newsletter-form" action="/api/newsletter/subscribe" method="post" onsubmit="submitNewsletter(event)">
-                <input type="hidden" id="newsletterSourcePage" name="source_page" value="/">
-                <input type="hidden" id="newsletterCompany" name="company" value="">
-                <div class="form-group">
-                  <label for="newsletterName">Name <span class="optional-label">optional</span></label>
-                  <input type="text" id="newsletterName" name="name" autocomplete="name" placeholder="Alex Chen">
-                </div>
-                <div class="form-group">
-                  <label for="newsletterEmail">Email address</label>
-                  <input type="email" id="newsletterEmail" name="email" autocomplete="email" spellcheck="false" placeholder="alex@company.com" required>
-                </div>
-                <div class="form-group">
-                  <label for="newsletterInterest">What should Kyanite write about? <span class="optional-label">optional</span></label>
-                  <textarea id="newsletterInterest" class="compact-textarea" name="interest" autocomplete="off" placeholder="Tool, repo, media pipeline, localization, productization, or implementation problem."></textarea>
-                </div>
-                <label class="consent-line" for="newsletterConsent">
-                  <input type="checkbox" id="newsletterConsent" name="consent" value="yes" required>
-                  <span>Send me Kyanite Build Notes. I can unsubscribe any time.</span>
-                </label>
-                <button type="submit" class="btn btn-primary" id="newsletterSubmitBtn">Join Build Notes</button>
-              </form>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="contact">
-        <div class="container">
-          <div class="split-panel">
-            <div class="card fade-up">
-              <div class="section-label">Contact</div>
-              <h2 class="section-title">Bring the blocker.</h2>
-              <p class="section-sub">Tool you need running, repo you need installed, video pipeline you need usable, Spanish QA you need trusted, diagnostic you need explained, or a build you need handed off. If it connects to Kyanite's tools and practice, bring the blocker.</p>
-              <ul class="clean-list">
-                <li>Best for builders who want a Kyanite tool working in their real environment.</li>
-                <li>Not a fit for generic consulting, vague vendor inquiries, or unrelated agency work.</li>
-                <li>KyaniteLabs is operated by <a href="https://puenteworks.com">Simon Gonzalez De Cruz / PuenteWorks</a>.</li>
-              </ul>
-            </div>
-            <div class="form-panel fade-up">
-              <div class="status" id="formSuccess" role="status" aria-live="polite">Message sent. Kyanite will review the context and reply if there is a real fit.</div>
-              <div class="status" id="formError" role="status" aria-live="polite"></div>
-              <form id="contact-form" action="/api/contact" method="post" onsubmit="submitForm(event)">
-                <div class="form-group">
-                  <label for="name">Your name</label>
-                  <input type="text" id="name" name="name" autocomplete="name" placeholder="Alex Chen" required>
-                </div>
-                <div class="form-group">
-                  <label for="email">Email address</label>
-                  <input type="email" id="email" name="email" autocomplete="email" spellcheck="false" placeholder="alex@company.com" required>
-                </div>
-                <div class="form-group">
-                  <label for="project">Context</label>
-                  <textarea id="project" name="project" autocomplete="off" placeholder="Which Kyanite tool or result do you want working? Include repo/demo URLs, your setup, current blocker, and what done would look like." required></textarea>
-                </div>
-                <button type="submit" class="btn btn-primary" id="submitBtn">Start the conversation</button>
-              </form>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="footer">
-      <div class="container">
-        <div class="footer-grid">
-          <div>
-            <a class="brand-mark" href="/">
-              <img src="/static/brand/kyanite-icon-voronoi-64x64.png" alt="" width="64" height="64" aria-hidden="true">
-              KyaniteLabs
-            </a>
-            <p>Open-source proof and paid implementation help for getting AI tools working in real environments.</p>
-          </div>
-          <div>
-            <h4>Proof</h4>
-            <a href="https://github.com/KyaniteLabs/kinocut">Kinocut</a>
-            <a href="https://github.com/KyaniteLabs/Epoch">Epoch</a>
-            <a href="https://github.com/KyaniteLabs/DialectOS">DialectOS</a>
-          </div>
-          <div>
-            <h4>Work</h4>
-            <a href="/about">About</a>
-            <a href="/blog">Blog</a>
-            <a href="/shop">Shop</a>
-            <a href="/implementation">Implementation Help</a>
-            <a href="https://github.com/sponsors/KyaniteLabs">Sponsor on GitHub</a>
-            <a href="https://ko-fi.com/kyanitelabs">Tip on Ko-fi</a>
-          </div>
-          <div>
-            <h4>Contact</h4>
-            <a href="/implementation/intake">Implementation Intake</a>
-            <a href="#newsletter">Kyanite Build Notes</a>
-            <a href="#contact">Project Conversation</a>
-            <a href="https://puenteworks.com">PuenteWorks</a>
-            <a href="mailto:info@kyanitelabs.tech">info@kyanitelabs.tech</a>
-          </div>
-        </div>
-        <div class="footer-bottom">
-          <span>&copy; 2026 KyaniteLabs. All rights reserved.</span>
-          <span>KyaniteLabs is operated by <a href="https://puenteworks.com">Simon Gonzalez De Cruz / PuenteWorks</a>.</span>
-        </div>
+  <script src="/static/liminal-sites/liminal-sensorium.js" data-liminal-sites-sensorium="kyanitelabs-home-sensorium-20260528" defer></script>
+  <script src="/static/posthog.js" defer></script>
+  <script src="/static/js/lab-forms.js" defer></script>
+{% endblock %}
+{% block content %}
+<section class="lab-intro">
+  <div class="container intro-inner">
+    <div class="intro-copy">
+      <div class="work-tag">{{ 'Laboratorio de software independiente' if es else 'Independent software lab' }}</div>
+      <h1>KyaniteLabs<span class="sr-title"> — {{ 'IA local y herramientas creativas' if es else 'Local AI and creative tools' }}</span></h1>
+      <p>{{ 'Ejecuta modelos de IA en tu equipo, edita video y crea software con herramientas que puedes explorar por dentro.' if es else 'Run AI locally, edit video, and build software with tools you can inspect and adapt.' }}</p>
+      <div class="lab-actions">
+        <a class="btn btn-primary" href="{{ prefix }}/projects">{{ 'Explorar proyectos' if es else 'Explore projects' }}</a>
+        <a class="btn btn-secondary" href="{{ prefix }}/#plugins">{{ 'Plugins de Hermes' if es else 'Hermes plugins' }}</a>
       </div>
-    </footer>
+    </div>
+    <img class="crystal" src="/static/brand/kyanitelabs-mark-primary-transparent-v2.png" alt="KyaniteLabs glass crystal K mark" width="1024" height="1024" fetchpriority="high">
   </div>
-
-  <script>
-    function toggleMenu() {
-      var btn = document.querySelector('.menu-button');
-      var menu = document.getElementById('mobileMenu');
-      var open = menu.classList.toggle('open');
-      btn.setAttribute('aria-expanded', open);
-      menu.setAttribute('aria-hidden', !open);
-    }
-    function closeMenu() {
-      var btn = document.querySelector('.menu-button');
-      var menu = document.getElementById('mobileMenu');
-      menu.classList.remove('open');
-      btn.setAttribute('aria-expanded', 'false');
-      menu.setAttribute('aria-hidden', 'true');
-    }
-    function submitForm(e) {
-      e.preventDefault();
-      var btn = document.getElementById('submitBtn');
-      var success = document.getElementById('formSuccess');
-      var error = document.getElementById('formError');
-      success.className = 'status ok';
-      success.style.display = 'none';
-      error.className = 'status err';
-      error.style.display = 'none';
-      btn.disabled = true;
-      btn.textContent = 'Sending…';
-      var data = {
-        name: document.getElementById('name').value,
-        email: document.getElementById('email').value,
-        project: document.getElementById('project').value
-      };
-      fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      }).then(function(res) {
-        return res.json().then(function(result) { return { ok: res.ok, result: result }; });
-      }).then(function(data) {
-        if (data.ok) {
-          success.style.display = 'block';
-          document.getElementById('contact-form').reset();
-        } else {
-          error.textContent = data.result.error || 'Something went wrong.';
-          error.style.display = 'block';
-        }
-      }).catch(function() {
-        error.textContent = 'Network error. Please email info@kyanitelabs.tech.';
-        error.style.display = 'block';
-      }).finally(function() {
-        btn.disabled = false;
-        btn.textContent = 'Start the conversation';
-      });
-    }
-    function submitNewsletter(e) {
-      e.preventDefault();
-      var btn = document.getElementById('newsletterSubmitBtn');
-      var success = document.getElementById('newsletterSuccess');
-      var error = document.getElementById('newsletterError');
-      success.className = 'status ok';
-      success.style.display = 'none';
-      error.className = 'status err';
-      error.style.display = 'none';
-      btn.disabled = true;
-      btn.textContent = 'Joining...';
-      var data = {
-        name: document.getElementById('newsletterName').value,
-        email: document.getElementById('newsletterEmail').value,
-        interest: document.getElementById('newsletterInterest').value,
-        source_page: document.getElementById('newsletterSourcePage').value,
-        company: document.getElementById('newsletterCompany').value,
-        consent: document.getElementById('newsletterConsent').checked ? 'yes' : ''
-      };
-      fetch('/api/newsletter/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      }).then(function(res) {
-        return res.json().then(function(result) { return { ok: res.ok, result: result }; });
-      }).then(function(data) {
-        if (data.ok) {
-          success.textContent = data.result.message || 'You are on the Kyanite Build Notes list.';
-          success.style.display = 'block';
-          document.getElementById('newsletter-form').reset();
-        } else {
-          error.textContent = data.result.error || 'Something went wrong.';
-          error.style.display = 'block';
-        }
-      }).catch(function() {
-        error.textContent = 'Network error. Please email info@kyanitelabs.tech.';
-        error.style.display = 'block';
-      }).finally(function() {
-        btn.disabled = false;
-        btn.textContent = 'Join Build Notes';
-      });
-    }
-  </script>
-  <script>
-    window.addEventListener('load', function() {
-      window.setTimeout(function() {
-        var mediaScript = document.createElement('script');
-        mediaScript.src = '/static/js/kyanite-lazy-media.js?v=20260619-page-speed';
-        document.body.appendChild(mediaScript);
-
-        var sensoriumScript = document.createElement('script');
-        sensoriumScript.src = '/static/liminal-sites/liminal-sensorium.js';
-        sensoriumScript.setAttribute('data-liminal-sites-sensorium', 'kyanitelabs-home-sensorium-20260528');
-        sensoriumScript.setAttribute('data-config-url', '/static/liminal-sites/liminal-sensorium-config.json');
-        document.body.appendChild(sensoriumScript);
-      }, 0);
-    }, { once: true });
-  </script>
-  <script src="/static/js/kyanite-webmcp.js?v=20260717-agent-discovery" defer></script>
-</body>
-</html>
+</section>
+<section id="proof" class="container lab-block">
+  <div class="block-title">
+    <h2>{{ 'Proyectos destacados' if es else 'Featured projects' }}</h2>
+    <a href="{{ prefix }}/projects">{{ 'Ver todos' if es else 'All projects' }} <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="work-grid">
+    {% for p in listed %}{% set eager = loop.index <= 3 %}{% include "project-card.html" %}{% endfor %}
+  </div>
+</section>
+<section class="container lab-block" id="plugins">
+  <div class="block-title">
+    <h2>{{ 'Plugins de Hermes Agent' if es else 'Hermes Agent plugins' }}</h2>
+    <a href="{{ prefix }}/hermes-setup">{{ 'Precios de instalación' if es else 'See setup prices' }} →</a>
+  </div>
+  <p>{{ 'Siete plugins en el catálogo oficial de Hermes Agent. Usa el comando del catálogo para instalar la versión revisada.' if es else 'Install a reviewed version from the official catalog. Select a tool for its source, examples and release notes.' }}</p>
+  <ul class="commands">
+    {% for p in projects if p.plugin %}
+    <li id="plugin-{{ p.plugin }}">
+      <a href="{{ p.path }}"><img alt="" aria-hidden="true" width="36" height="36" src="/static/brand/plugins/{{ p.plugin }}-192.webp" decoding="sync">{{ p.name }}</a>
+      <code>hermes plugins install {{ p.plugin }}</code>
+      <a href="{{ p.catalog }}" aria-label="{{ p.name }} · {{ 'Catálogo' if es else 'Catalog' }}">{{ 'Catálogo' if es else 'Catalog' }} ↗</a>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="price-note">{{ 'Una hora de ayuda cuesta $175. La instalación completa cuesta $499.' if es else 'A live setup hour costs $175. A complete installation costs $499.' }} <a href="{{ prefix }}/hermes-setup">{{ 'Comparar opciones' if es else 'Compare options' }} →</a></p>
+</section>
+<section id="blog-preview" class="container lab-block">
+  <div class="block-title">
+    <h2>{{ 'Notas del laboratorio' if es else 'Lab notes' }}</h2>
+    <a href="{{ prefix }}/blog">{{ 'Todas las notas' if es else 'All notes' }} →</a>
+  </div>
+  {% for post in blog_posts[:3] %}
+    <a class="note-row" href="{{ prefix }}/blog/{{ post.slug }}"><span>{{ post.category }}</span>{{ post.title }}</a>
+  {% endfor %}
+</section>
+<section class="container lab-block" id="support">
+  <div class="block-title">
+    <h2>{{ '¿Necesitas ayuda?' if es else 'Need help getting started?' }}</h2>
+    <a href="{{ prefix }}/implementation/intake">{{ 'Enviar una consulta' if es else 'Request implementation help' }} →</a>
+  </div>
+  <div class="forms-pair">
+    <div id="newsletter">
+      <h3>Kyanite Build Notes</h3>
+      <p>{{ 'Recibe lanzamientos y notas de investigación por correo.' if es else 'Get occasional release notes and experiments by email.' }}</p>
+      <form id="newsletter-form" action="/api/newsletter/subscribe" method="post">
+        <input type="hidden" name="source_page" value="{{ prefix }}/">
+        <input type="hidden" name="company" value="">
+        <label>{{ 'Nombre (opcional)' if es else 'Name (optional)' }}<input name="name" autocomplete="name"></label>
+        <label>{{ 'Correo electrónico' if es else 'Email address' }}<input name="email" type="email" autocomplete="email" required></label>
+        <label>{{ 'Intereses (opcional)' if es else 'Topics of interest (optional)' }}<input name="interest"></label>
+        <label class="consent-line"><input type="checkbox" name="consent" value="yes" required>{{ 'Quiero recibir estas notas. Puedo cancelar la suscripción cuando quiera.' if es else 'Email me Build Notes. I can unsubscribe at any time.' }}</label>
+        <button class="btn btn-primary" type="submit">{{ 'Suscribirme' if es else 'Join Build Notes' }}</button>
+        <p class="form-note">{{ 'Guardamos tu correo solo para enviarte Build Notes. Cancela cuando quieras.' if es else 'We store your email only to send Build Notes. Unsubscribe any time.' }} <a href="/privacy">{{ 'Privacidad (EN)' if es else 'Privacy' }}</a></p>
+        <output role="status"></output>
+      </form>
+    </div>
+    <div id="contact">
+      <h3>{{ 'Contacta con el laboratorio' if es else 'Contact the lab' }}</h3>
+      <form id="contact-form" action="/api/contact" method="post">
+        <label>{{ 'Nombre' if es else 'Name' }}<input name="name" autocomplete="name" required></label>
+        <label>{{ 'Correo electrónico' if es else 'Email address' }}<input name="email" type="email" autocomplete="email" required></label>
+        <label>{{ '¿Qué quieres crear?' if es else 'What are you working on?' }}<textarea name="project" rows="3" required></textarea></label>
+        <button class="btn btn-secondary" type="submit">{{ 'Enviar mensaje' if es else 'Send message' }}</button>
+        <p class="form-note">{{ 'Usamos estos datos solo para responder a tu consulta.' if es else 'We use these details only to reply to your message.' }} <a href="/privacy">{{ 'Privacidad (EN)' if es else 'Privacy' }}</a></p>
+        <output role="status"></output>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

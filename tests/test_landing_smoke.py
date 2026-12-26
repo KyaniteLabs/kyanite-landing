@@ -94,8 +94,8 @@ class LandingSmokeTests(unittest.TestCase):
         self.assertIn("/implementation/intake", html)
         self.assertIn("/static/brand/kyanitelabs-mark-primary-transparent-v2.png", html)
         self.assertIn("KyaniteLabs glass crystal K mark", html)
-        self.assertIn("The projects are the proof.", html)
-        self.assertIn("Choose the next move.", html)
+        self.assertIn("Featured projects", html)
+        self.assertIn("Need help getting started?", html)
         self.assertIn('id="newsletter"', html)
         self.assertIn('id="newsletter-form"', html)
         self.assertIn("/api/newsletter/subscribe", html)
@@ -104,8 +104,10 @@ class LandingSmokeTests(unittest.TestCase):
         self.assertNotIn("Flagship Proof // mcp-video", html)
         self.assertIn("Kinocut", html)
         self.assertNotIn("MENU</button>", html)
-        self.assertIn('aria-label="Open menu"', html)
-        self.assertIn("<span></span><span></span></button>", html)
+        self.assertIn('src="/static/js/kyanite-nav.js?', html)
+        self.assertIn('id="contact-form"', html)
+        self.assertIn('action="/api/contact"', html)
+        self.assertIn('name="consent" value="yes" required', html)
 
     def test_public_nav_does_not_point_to_removed_tools_section(self) -> None:
         paths = ["/", "/about", "/implementation", "/implementation/intake", "/blog", "/shop"]
@@ -117,28 +119,25 @@ class LandingSmokeTests(unittest.TestCase):
                 html = self.client.get(path).get_data(as_text=True)
                 self.assertNotIn("#tools", html)
 
-    def test_homepage_leads_with_hermes_plugins(self) -> None:
-        from pathlib import Path
+    def test_homepage_leads_to_the_directory_and_includes_catalog_installs(self) -> None:
         from app import HERMES_PLUGINS
 
-        root = Path(__file__).resolve().parents[1]
         self.assertEqual(len(HERMES_PLUGINS), 7)
-        html = self.client.get("/").get_data(as_text=True)
-        self.assertIn("<title>KyaniteLabs — Plugins for Hermes Agent</title>", html)
-        self.assertLess(html.index('id="plugins"'), html.index('id="proof"'))
-        for plugin in HERMES_PLUGINS:
-            with self.subTest(plugin=plugin["slug"]):
-                self.assertIn(f"hermes plugins install {plugin['slug']}", html)
-                self.assertIn(plugin["catalog"], html)
-                self.assertTrue((root / plugin["icon"].lstrip("/")).is_file())
-        es = self.client.get("/es/").get_data(as_text=True)
-        self.assertIn("Siete plugins en el catálogo oficial de Hermes Agent.", es)
-        for line in ("Lee el historial de git de un repo", "Le quita fricción a la persona", "Elige el LLM más barato"):
-            self.assertIn(line, es)
-        self.assertNotIn("Read a repo", es)
-        self.assertNotIn("Takes friction off", es)
-        self.assertIn("hermes plugins install kinocut", es)
-        self.assertNotIn("Seven plugins, one install command.", es)
+        for prefix, heading in [("", "Featured projects"), ("/es", "Proyectos destacados")]:
+            html = self.client.get(prefix + "/").get_data(as_text=True)
+            self.assertIn(heading, html)
+            self.assertIn(f'class="btn btn-primary" href="{prefix}/projects"', html)
+            self.assertLess(html.index('id="proof"'), html.index('id="plugins"'))
+            self.assertEqual(html.count('hermes plugins install '), len(HERMES_PLUGINS))
+            for project in HERMES_PLUGINS:
+                plugin = project["plugin"]
+                with self.subTest(plugin=plugin, prefix=prefix):
+                    self.assertIn(f"hermes plugins install {plugin}", html)
+                    self.assertIn(project["catalog"], html)
+                    self.assertIn(f'href="{prefix}{project["path"]}"', html)
+                    icon = f"/static/brand/plugins/{plugin}-192.webp"
+                    self.assertIn(icon, html)
+                    self.assertEqual(self.client.get(icon).status_code, 200)
 
     def test_homepage_images_have_accessible_alt_text(self) -> None:
         html = self.client.get("/").get_data(as_text=True)
@@ -275,33 +274,23 @@ class LandingSmokeTests(unittest.TestCase):
                 for url in expected_es_posts:
                     self.assertIn(url, body)
 
-    def test_authoritative_project_dates_and_moved_repo_are_rendered(self) -> None:
-        expected_dates = {
-            "devarch-framework": "2026-09-02",
-            "Kinocut": "2026-09-01",
-            "Epoch": "2026-09-02",
-            "checkyourself": "2026-09-04",
-            "DialectOS": "2026-09-04",
-            "liminal": "2026-09-01",
-            "liminal-sites": "2026-09-02",
-            "Elixis": "2026-09-02",
-            "Innerscape": "2026-09-02",
-            "openglaze": "2026-09-02",
-            "Dev Learning Archaeologist": "2026-09-02",
-            "achiote-food-memory-researcher": "2026-09-02",
-            "unstuck-coach": "2026-09-01",
-            "tradesflow": "2026-09-01",
-            "healthadvocate": "2026-09-02",
-        }
-        projects = {project["name"]: project for project in PUBLIC_PROJECTS}
-        for name, expected in expected_dates.items():
-            with self.subTest(project=name):
-                self.assertEqual(projects[name]["updated"], expected)
-        self.assertEqual(
-            projects["Dev Learning Archaeologist"]["url"],
-            "https://github.com/simongonzalezdc/dev-learning-archaeologist",
+    def test_directory_uses_canonical_destinations_and_retains_independent_work(self) -> None:
+        projects = {p["slug"]: p for p in PUBLIC_PROJECTS}
+        self.assertEqual(len(projects), len(PUBLIC_PROJECTS))
+        self.assertEqual(projects["epoch"]["url"], "https://github.com/KyaniteLabs/Epoch")
+        self.assertEqual(projects["sandrunes"]["repo"], "https://github.com/KyaniteLabs/SandRunes")
+        self.assertTrue(
+            {"dev-learning-archaeologist", "unstuck-coach", "liminal", "liminal-sites", "rutile"}.isdisjoint(projects)
         )
-        self.assertIn("site surfaces and public faces", projects["liminal-sites"]["description"].lower())
+        self.assertIn(
+            "https://github.com/simongonzalezdc/dev-learning-archaeologist",
+            projects["ag4te"]["companions"],
+        )
+        self.assertIn("https://github.com/KyaniteLabs/unstuck-coach-live", projects["innerscape"]["companions"])
+        self.assertIn("https://unstuck.kyanitelabs.tech/", [link["url"] for link in projects["innerscape"]["links"]])
+        self.assertTrue(
+            {"achiote", "s1ntr", "tradesflow", "healthadvocate", "grocery-flywheel", "ledgerhand", "dev-learning-archaeologist", "unstuck-coach"}.isdisjoint(SHOP_TOOLS)
+        )
 
     def test_magnet_blog_links_only_target_published_slugs(self) -> None:
         published = {post["slug"] for post in BLOG_POSTS}
@@ -786,7 +775,7 @@ class LandingSmokeTests(unittest.TestCase):
         self.assertIn("--voronoi-slab", css)
         self.assertIn("--voronoi-proof", css)
         self.assertIn("kyanite-voronoi-drift", css)
-        self.assertIn("/static/js/kyanite-nav.js?v=20260601-public-projects", homepage)
+        self.assertIn("/static/js/kyanite-nav.js?v=portfolio-2", homepage)
         self.assertNotIn("/static/js/kyanite-motion.js", homepage)
         self.assertNotIn("source-map", css)
         self.assertNotIn("source map / public build surface", css)

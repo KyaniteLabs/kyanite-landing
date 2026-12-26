@@ -1,0 +1,343 @@
+/* The design records in portfolio.json pin the source of each token set.
+   Only the product article and its artwork receive these variables.
+   Self-hosted OFL fonts are pinned in static/fonts/LICENSES.md. */
+@font-face {
+  font-family: "Inter Tight";
+  src: url("/static/fonts/inter-tight-400-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter Tight";
+  src: url("/static/fonts/inter-tight-600-latin.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/static/fonts/ibm-plex-mono-400-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Redaction";
+  src: url("/static/fonts/redaction-0-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("/static/fonts/archivo-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("/static/fonts/archivo-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Fraunces";
+  src: url("/static/fonts/Fraunces-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Junction";
+  src: url("/static/fonts/junction-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Junction";
+  src: url("/static/fonts/junction-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "UB Rajdhani";
+  src: url("/static/fonts/Rajdhani-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "UB Rajdhani";
+  src: url("/static/fonts/Rajdhani-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "UB Tech Mono";
+  src: url("/static/fonts/TechMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+[data-product="sandrunes"] {
+  --ground: #0b0e12; --text: #f4efe2; --text-2: #aab6c2; --cyan: #4bc2d6;
+  --surface: #11161d; --surface-border: #212c38;
+  --btn-bg: #eadbb8; --btn-ink: #0b0e12; --btn-radius: 4px;
+  --display-font: "JetBrains Mono", "SF Mono", monospace;
+  --body-font: "IBM Plex Sans", "Space Grotesk", "DejaVu Sans", sans-serif;
+}
+[data-product="kinocut"] {
+  --ground: #0a1018; --text: #eef4f8; --text-2: #b6c5d1; --cyan: #4fd6e4;
+  --surface: #0d1620; --surface-border: rgba(200, 220, 230, 0.16);
+  --btn-bg: #4fd6e4; --btn-ink: #030508; --btn-radius: 6px;
+  --display-font: "Space Grotesk", system-ui, sans-serif;
+  --body-font: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+[data-product="dialectos"] {
+  --ground: #0a0a0b; --text: #fafafa; --text-2: #a1a1aa; --cyan: #d89b2b;
+  --surface: #111113; --surface-border: #232328;
+  --btn-bg: #d89b2b; --btn-ink: #0a0a0b; --btn-radius: 6px;
+  --body-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --display-font: "Chakra Petch", var(--body-font);
+}
+[data-product="tastecheck"] {
+  --ground: oklch(20.675% .00601 121.96); --text: oklch(95.240% .01325 106.65);
+  --text-2: oklch(78.963% .02415 120.30); --cyan: oklch(91.992% .14819 113.11);
+  --surface: oklch(25.605% .01135 122.21); --surface-border: oklch(44.817% .02161 124.42);
+  --btn-bg: oklch(91.992% .14819 113.11); --btn-ink: oklch(20.675% .00601 121.96); --btn-radius: 4px;
+  --display-font: "Redaction", "Redaction Fallback", Georgia, serif;
+  --body-font: "Archivo", "Archivo Fallback", Arial, sans-serif;
+}
+[data-product="iolite"] {
+  --ground: #070c0b; --text: #e7e2d8; --text-2: #89939e; --cyan: #e8f1e4;
+  --surface: #0b1110; --surface-border: rgba(231, 226, 216, 0.16);
+  --btn-bg: #e8f1e4; --btn-ink: #070c0b; --btn-radius: 4px;
+  --display-font: "Inter Tight", system-ui, sans-serif; --body-font: var(--display-font);
+  --mono-font: "IBM Plex Mono", ui-monospace, monospace; --focus: #c47a3a;
+}
+[data-product="openglaze"] {
+  --ground: #faf8f5; --text: #1f1a15; --text-2: #5c4f40; --cyan: #8b4513;
+  --surface: #f3efe8; --surface-border: #d4c9b8;
+  --btn-bg: #8b4513; --btn-ink: #faf8f5; --btn-radius: 6px;
+  --display-font: "Fraunces", Georgia, serif; --body-font: "DM Sans", system-ui, sans-serif;
+}
+[data-product="epoch"] {
+  --ground: #050510; --text: #e8e8f0; --text-2: #8a8aaa; --cyan: #00e5a0;
+  --surface: #0a0a1a; --surface-border: #1e1e3a;
+  --btn-bg: #00e5a0; --btn-ink: #050510; --btn-radius: 6px;
+  --display-font: "Chakra Petch", sans-serif; --body-font: "Inter", system-ui, sans-serif;
+}
+[data-product="ag4te"] {
+  --ground: #0f1218; --text: #f3f6fb; --text-2: #a3aec2; --cyan: #c4b5f0;
+  --surface: #141821; --surface-border: rgba(196, 181, 240, 0.24);
+  --btn-bg: #c4b5f0; --btn-ink: #0f1218; --btn-radius: 7px;
+  --display-font: "Chakra Petch", system-ui, sans-serif; --body-font: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mono-font: "JetBrains Mono", ui-monospace, monospace;
+}
+[data-product="checkyourself"] {
+  --ground: oklch(.14 .018 160); --text: oklch(.98 .012 105);
+  --text-2: oklch(.84 .024 160); --cyan: oklch(.75 .18 152);
+  --surface: oklch(.2 .022 160); --surface-border: oklch(.36 .026 160);
+  --btn-bg: oklch(.75 .18 152); --btn-ink: oklch(.14 .018 160); --btn-radius: 6px;
+  --display-font: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --body-font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono-font: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+[data-product="unbl0ck"] {
+  --ground: #05070a; --text: #f4f7fb; --text-2: #b9c4d3; --cyan: #00f5ff;
+  --surface: #0a0f16; --surface-border: #596e87;
+  --btn-bg: #00f5ff; --btn-ink: #05070a; --btn-radius: 0px;
+  --display-font: "UB Rajdhani", Rajdhani, Bahnschrift, "DIN Alternate", system-ui, sans-serif;
+  --body-font: var(--display-font); --mono-font: "UB Tech Mono", "Share Tech Mono", "SF Mono", ui-monospace, monospace;
+}
+[data-product="selenite"] {
+  --ground: #f3ebdf; --text: #3b342e; --text-2: #3b342e; --cyan: #3b342e;
+  --surface: #fbf5ec; --surface-border: rgba(59, 52, 46, 0.28);
+  --btn-bg: #3b342e; --btn-ink: #fbf5ec; --btn-radius: 4px;
+  --display-font: "Chakra Petch", sans-serif;
+}
+.portfolio [data-product="selenite"] h1 { text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.portfolio [data-product="selenite"] * { animation: none; transition: none; }
+[data-product="elixis"] {
+  --ground: #06060e; --text: #eae6de; --text-2: #b0aabc; --cyan: #38bdf8;
+  --surface: rgba(12, 12, 30, 0.86); --surface-border: rgba(148, 179, 232, 0.28);
+  --btn-bg: #38bdf8; --btn-ink: #06060e; --btn-radius: 6px;
+  --display-font: "Playfair Display", Georgia, serif; --body-font: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+}
+[data-product="achiote"] {
+  --ground: #1d0e08; --text: #fcefda; --text-2: #ecd8ba; --cyan: #eaa53e;
+  --surface: #2a160d; --surface-border: rgba(252, 239, 218, 0.22);
+  --btn-bg: #eaa53e; --btn-ink: #1d0e08; --btn-radius: 6px;
+  --display-font: "Junction", "Junction Fallback", "Arial Narrow", system-ui, sans-serif;
+  --body-font: "Junction", "Junction Fallback", system-ui, sans-serif;
+}
+[data-product="innerscape"] {
+  --ground: #08110e; --text: #f3fff7; --text-2: #cde8d7; --cyan: #a8f0c6;
+  --surface: #0f1d18; --surface-border: rgba(168, 240, 198, 0.28);
+  --btn-bg: #a8f0c6; --btn-ink: #07120e; --btn-radius: 6px;
+  --display-font: "Chakra Petch", sans-serif;
+}
+.portfolio [data-product="innerscape"] h1 { text-transform: uppercase; letter-spacing: normal; }
+[data-product="persistent-1"] {
+  --ground: #f8f9fc; --text: #222936; --text-2: #43506b; --cyan: #3557c9;
+  --surface: #ffffff; --surface-border: #d7dbe5;
+  --btn-bg: #3557c9; --btn-ink: #f8f9fc; --btn-radius: 6px;
+  --display-font: "Iowan Old Style", "Palatino Linotype", Palatino, Charter, Georgia, "Times New Roman", serif;
+  --body-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+/* simongonzalezdc/healthadvocate docs/DESIGN-SYSTEM.md ("A lamp left on in a dark house") */
+[data-product="healthadvocate"] {
+  --ground: #181716; --text: #e8e4de; --text-2: #b9b2a8; --cyan: #72a880;
+  --surface: #252321; --surface-border: #3d3935;
+  --btn-bg: #72a880; --btn-ink: #181716; --btn-radius: 6px;
+  --display-font: Charter, "Bitstream Charter", Georgia, "Times New Roman", serif;
+  --body-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+}
+/* simongonzalezdc/tradesflow docs/index.html */
+[data-product="tradesflow"] {
+  --ground: #f7f4ee; --text: #020617; --text-2: #475569; --cyan: #b45309;
+  --surface: #ffffff; --surface-border: #d8d5cd;
+  --btn-bg: #f59e0b; --btn-ink: #020617; --btn-radius: 6px;
+  --display-font: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --body-font: var(--display-font);
+}
+/* simongonzalezdc/grocery-flywheel docs/DESIGN-SYSTEM.md ("warm pantry ledger") */
+[data-product="grocery-flywheel"] {
+  --ground: #f6f1e7; --text: #241f19; --text-2: #5a5145; --cyan: #3f6b45;
+  --surface: #fffdf8; --surface-border: #d8ccb6;
+  --btn-bg: #a2512a; --btn-ink: #fffdf8; --btn-radius: 4px;
+  --display-font: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, "Times New Roman", serif;
+  --body-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+.project-page.themed {
+  color: var(--text); background: var(--ground); font-family: var(--body-font);
+  --line: currentColor;
+}
+.project-page.themed :is(h1,h2,h3) { color: var(--text); }
+.project-page.themed a:not(.product-btn) { text-decoration: underline; text-underline-offset: .25em; }
+.project-page.themed a:focus-visible { outline: 3px solid var(--focus,var(--cyan)); outline-offset: 4px; }
+.project-page.themed .lab-actions { gap: 12px; }
+.project-page.themed .product-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 20px;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--btn-radius, 6px);
+  font-family: var(--body-font);
+  font-weight: 700;
+  font-size: 0.96rem;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: border-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+}
+.project-page.themed .product-btn-primary {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  border-color: var(--btn-bg);
+}
+.project-page.themed .product-btn-primary:hover {
+  color: var(--btn-ink);
+  opacity: 0.92;
+  text-decoration: none;
+}
+.project-page.themed .product-btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--surface-border);
+}
+.project-page.themed .product-btn-secondary:hover {
+  color: var(--text);
+  border-color: var(--cyan);
+  text-decoration: none;
+}
+.project-page.themed .install-cmd {
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--btn-radius, 6px);
+  padding: 14px 16px;
+  margin: 12px 0;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.project-page.themed .install-cmd code {
+  color: var(--cyan);
+  font-family: var(--mono-font);
+  font-size: 0.92rem;
+  white-space: pre;
+}
+.project-page.themed .project-info { border-top-color: var(--surface-border); }
+.project-page.themed .resources {
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--btn-radius, 8px);
+  padding: 22px 24px;
+}
+.project-page .product-art {
+  border: 1px solid var(--surface-border, var(--line));
+  border-radius: var(--btn-radius, 8px);
+}
+.product-art[data-product], .portfolio-shop-art { background: var(--ground,var(--void)); }
+/* Dark hero lockup banners sit on their own pinned dark grounds across index, detail, and shop cards. */
+.product-art[data-product="sandrunes"],
+.portfolio-shop-art[data-product="sandrunes"] { background: #070a0e; }
+.product-art[data-product="unbl0ck"],
+.portfolio-shop-art[data-product="unbl0ck"] { background: #080a0e; }
+.product-art[data-product="achiote"] { background: #000000; }
+.product-art[data-product="openglaze"],
+.portfolio-shop-art[data-product="openglaze"] { background: #0f0d0a; }
+.product-art[data-product="selenite"],
+.portfolio-shop-art[data-product="selenite"] { background: #181411; }
+.product-art[data-product="tradesflow"] { background: #08090c; }
+.product-art[data-product="grocery-flywheel"] { background: #0a0e0b; }
+/* Source-pinned dark themes for light-ground product pages so dark-mode visitors never get flashbanged. */
+@media (prefers-color-scheme: dark) {
+  /* openglaze/static/css/design-system.css [data-theme="dark"] */
+  [data-product="openglaze"] {
+    --ground: #0f0d0a; --text: #f3efe8; --text-2: #b8a890; --cyan: #7eb8a2;
+    --surface: #1f1a15; --surface-border: #3d342a;
+    --btn-bg: #7eb8a2; --btn-ink: #0f0d0a;
+  }
+  /* selenite/docs/DESIGN-SYSTEM.md, DESIGN-PREFLIGHT.md §7 Walnut dark & BRANDING.md pearl */
+  [data-product="selenite"] {
+    --ground: #3b342e; --text: #f3ebdf; --text-2: #d8ccbd; --cyan: #ece9e2;
+    --surface: #564d44; --surface-border: rgba(243, 235, 223, 0.24);
+    --btn-bg: #f3ebdf; --btn-ink: #3b342e;
+  }
+  /* persistent-1/index.html @media (prefers-color-scheme: dark) */
+  [data-product="persistent-1"] {
+    --ground: #171b25; --text: #e9ebf2; --text-2: #aeb6ca; --cyan: #9db4f5;
+    --surface: #1f2431; --surface-border: #3c4356;
+    --btn-bg: #9db4f5; --btn-ink: #171b25;
+  }
+  /* tradesflow dark workshop bench surface */
+  [data-product="tradesflow"] {
+    --ground: #0c0f14; --text: #f4f1ea; --text-2: #b4becc; --cyan: #f5b82e;
+    --surface: #151a22; --surface-border: #2b3442;
+    --btn-bg: #f5b82e; --btn-ink: #0c0f14;
+  }
+  /* grocery-flywheel dark pantry ledger */
+  [data-product="grocery-flywheel"] {
+    --ground: #111612; --text: #f3efe6; --text-2: #c2cbbd; --cyan: #9ad44b;
+    --surface: #1a211b; --surface-border: #323f34;
+    --btn-bg: #9ad44b; --btn-ink: #111612;
+  }
+}
+.portfolio-shop-art { aspect-ratio: 16/9; display: grid; place-items: center; overflow: hidden; }
+.portfolio-shop-art img { width: 100%; height: 100%; object-fit: contain; min-height: 0; }
+.portfolio-shop-art.mark img { height: 65%; }
+.tool-grid .product-card { min-width: 0; overflow-wrap: anywhere; }
+.tool-grid .product-top { flex-wrap: wrap; gap: 10px; }
+.tool-grid .product-price { white-space: normal; }
+@media (max-width: 760px) {
+  .tool-grid.grid-2 { grid-template-columns: minmax(0,1fr); }
+}

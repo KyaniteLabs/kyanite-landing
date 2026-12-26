@@ -1,0 +1,35 @@
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{ canonical_base }}/#organization",
+      "name": "KyaniteLabs", "url": "{{ canonical_base }}/",
+      "logo": "{{ canonical_base }}/static/brand/kyanite-icon-voronoi-180x180.png",
+      "parentOrganization": {"@type":"Organization","name":"PuenteWorks","url":"https://puenteworks.com"},
+      "sameAs": ["https://github.com/KyaniteLabs", "https://www.youtube.com/@KyaniteLabs"]
+    },
+    {
+      "@type": "WebSite", "name": "KyaniteLabs", "url": "{{ canonical_base }}/",
+      "publisher": {"@id":"{{ canonical_base }}/#organization"},
+      "inLanguage": "{{ 'es-419' if es else 'en-US' }}"
+    },
+    {
+      "@type": "ItemList",
+      "name": {{ title|tojson }},
+      "itemListElement": [
+        {% for p in listed %}
+        {"@type":"ListItem","position":{{ loop.index }},"item":{
+          "@type":"SoftwareSourceCode","name":{{ p.name|tojson }},
+          "url":{{ (canonical_base + p.path)|tojson }},
+          "description":{{ p.description|tojson }},
+          {% if p.url != p.repo %}"sameAs":{{ p.url|tojson }},{% endif %}
+          "codeRepository":{{ p.repo|tojson }}
+        }}{{ "," if not loop.last }}
+        {% endfor %}
+      ]
+    }
+  ]
+}
+</script>

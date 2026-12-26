@@ -16,7 +16,14 @@ pip install -r requirements.txt
 flask --app app run --port 3002
 ```
 
-Then open <http://localhost:3002/>. `app.py` has no `__main__` entry point, so use `flask --app app run` locally; the container runs `gunicorn app:app` on port 3002 (see [`Dockerfile`](Dockerfile)). Optional integrations (Postgres, SMTP, Ko-fi, Telegram) are configured through environment variables read in `app.py`; database-backed features stay off unless the `ENABLE_*` flags are set.
+Then open <http://localhost:3002/>. Both `flask --app app run` and `python app.py` work locally (`app.py` includes a `__main__` runner); the container runs `gunicorn app:app` on port 3002 (see [`Dockerfile`](Dockerfile)). Optional integrations (Postgres, SMTP, Ko-fi, Telegram) are configured through environment variables read in `app.py`; database-backed features stay off unless the `ENABLE_*` flags are set.
+
+## Portfolio drift check
+
+```bash
+python3 scripts/check_portfolio.py          # offline catalog, artwork, and design provenance check
+python3 scripts/check_portfolio.py --github # also compare against public KyaniteLabs GitHub metadata
+```
 
 ## Docs
 

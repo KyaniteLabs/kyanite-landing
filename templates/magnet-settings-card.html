@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05070b">
   <title>The Local AI Settings Card — Qwen 3.8 27B on Strix Halo (Measured Config) — KyaniteLabs</title>
   <meta name="description" content="The frozen, measured serving config for a 27B model on a $1,400 mini-PC: exact weights, KV cache, context, speculation, thinking, and vision settings, with the benchmark numbers and raw logs behind every dial.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -10,13 +12,15 @@
   <meta property="og:description" content="Every dial measured, every number public: the frozen optimal config for a 27B on a $1,400 mini-PC.">
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://kyanitelabs.tech/magnets/settings-card">
+  <meta property="og:image" content="https://kyanitelabs.tech/static/brand/kyanite-open-graph-generated-original-1200x630.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://kyanitelabs.tech/magnets/settings-card">
   <link rel="alternate" type="application/plain" title="KyaniteLabs AI-readable brief" href="https://kyanitelabs.tech/llms.txt">
   <link rel="alternate" type="application/rss+xml" title="KyaniteLabs Blog Feed" href="https://kyanitelabs.tech/feed.xml">
   <link rel="icon" type="image/png" href="/static/brand/kyanite-icon-voronoi-64x64.png">
-  <link rel="stylesheet" href="/static/css/kyanite-system.css?v=20260601-structure-pass">
+  <link rel="stylesheet" href="/static/css/kyanite-system.css?v=portfolio-3">
   <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/posthog.js';document.body.appendChild(s);},0);},{once:true});</script>
-  <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/js/kyanite-nav.js?v=20260601-public-projects';document.body.appendChild(s);},0);},{once:true});</script>
+  <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/js/kyanite-nav.js?v=portfolio-2';document.body.appendChild(s);},0);},{once:true});</script>
   <style>
     .magnet-table { width: 100%; border-collapse: collapse; margin: 18px 0 26px; font-size: var(--step--1); }
     .magnet-table th { text-align: left; font-family: var(--mono-font); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--line); }
@@ -63,14 +67,11 @@
       <nav class="nav container" aria-label="Primary">
         <a class="brand-mark" href="/"><img src="/static/brand/kyanite-icon-voronoi-64x64.png" alt="" width="64" height="64" aria-hidden="true">KyaniteLabs</a>
         <div class="nav-links">
-          <a href="/#proof">Projects</a>
-          <a href="/implementation">Implementation</a>
-          <a href="/blog">Lab Notes</a>
-          <a class="active" href="/magnets">Free Resources</a>
-          <a href="/shop">Shop</a>
+          <a href="/projects">Projects</a>
+          <a href="/#plugins">Hermes plugins</a>
+          <a href="/blog">Lab notes</a>
           <a href="/about">About</a>
-          <a href="https://puenteworks.com">PuenteWorks</a>
-          <a class="nav-cta" href="/implementation/intake">Implementation Help</a>
+          <a class="nav-cta" href="/implementation">Get setup help</a>
         </div>
       </nav>
     </header>
@@ -119,91 +120,97 @@
 
             <h2>The frozen config</h2>
             <p>Each setting below was chosen by measurement, not by folklore. The trade-offs are printed with the numbers that decided them.</p>
-            <table class="magnet-table">
-              <thead><tr><th>Dial</th><th>Setting</th><th>Why (measured)</th></tr></thead>
+            <div class="table-scroll" role="region" tabindex="0" aria-label="The frozen config">
+              <table class="magnet-table">
+              <thead><tr><th scope="col">Dial</th><th scope="col">Setting</th><th scope="col">Why (measured)</th></tr></thead>
               <tbody>
                 <tr>
                   <td>Weights</td>
-                  <td><span class="cfg-value">Qwen3.8-27B Q4_K_XL</span><br><span class="cfg-label">Unsloth dynamic quant</span></td>
-                  <td>Q3_K_XL won the raw decode ladder but lost on time-per-task: its reasoning ran ~2&times; more verbose, so Q4 finished identical correct tasks 35&ndash;50% faster. Faster tokens are not better if the tokens are dumber.</td>
+                  <td data-label="Setting"><span class="cfg-value">Qwen3.8-27B Q4_K_XL</span><br><span class="cfg-label">Unsloth dynamic quant</span></td>
+                  <td data-label="Why (measured)">Q3_K_XL won the raw decode ladder but lost on time-per-task: its reasoning ran ~2&times; more verbose, so Q4 finished identical correct tasks 35&ndash;50% faster. Faster tokens are not better if the tokens are dumber.</td>
                 </tr>
                 <tr>
                   <td>Context</td>
-                  <td><span class="cfg-value">262,144 tokens</span><br><span class="cfg-label">full native window</span></td>
-                  <td>Exact needle retrieval at every tested depth, two seeds, up to <span class="num">261,130 / 262,144</span> tokens — <span class="num">99.6%</span> of the window. Format does not matter: prose or code, exact either way.</td>
+                  <td data-label="Setting"><span class="cfg-value">262,144 tokens</span><br><span class="cfg-label">full native window</span></td>
+                  <td data-label="Why (measured)">Exact needle retrieval at every tested depth, two seeds, up to <span class="num">261,130 / 262,144</span> tokens — <span class="num">99.6%</span> of the window. Format does not matter: prose or code, exact either way.</td>
                 </tr>
                 <tr>
                   <td>KV cache</td>
-                  <td><span class="cfg-value">K+V q4_0</span><br><span class="cfg-label">light</span></td>
-                  <td>Measured trade: the heavy q8_0 option buys up to ~3 s on follow-up questions (sub-second to 2.8 s at the half window) for ~4 GB of memory. We kept the room. Paired gate n=60: q8 vs q4 both <span class="num">96.67%</span>, McNemar p=1.0, zero discordants.</td>
+                  <td data-label="Setting"><span class="cfg-value">K+V q4_0</span><br><span class="cfg-label">light</span></td>
+                  <td data-label="Why (measured)">Measured trade: the heavy q8_0 option buys up to ~3 s on follow-up questions (sub-second to 2.8 s at the half window) for ~4 GB of memory. We kept the room. Paired gate n=60: q8 vs q4 both <span class="num">96.67%</span>, McNemar p=1.0, zero discordants.</td>
                 </tr>
                 <tr>
                   <td>Speculation</td>
-                  <td><span class="cfg-value">shipped MTP + ngram stack</span></td>
-                  <td>Verified fastest of four candidate setups by paired walls: <span class="num">15.1 s</span> per 200-word answer vs <span class="num">17.8 s</span> with speculation off. Greedy completions come out byte-identical.</td>
+                  <td data-label="Setting"><span class="cfg-value">shipped MTP + ngram stack</span></td>
+                  <td data-label="Why (measured)">Verified fastest of four candidate setups by paired walls: <span class="num">15.1 s</span> per 200-word answer vs <span class="num">17.8 s</span> with speculation off. Greedy completions come out byte-identical.</td>
                 </tr>
                 <tr>
                   <td>Thinking</td>
-                  <td><span class="cfg-value">off by default</span><br><span class="cfg-label">hard problems think</span></td>
-                  <td>Measured across difficulty bands: thinking rescued <span class="num">15/40</span> hard-class problems vs <span class="num">4/40</span> without — a real gain exactly where tasks are hard. On HumanEval-30 it bought nothing (<span class="num">28/30</span> identical either way).</td>
+                  <td data-label="Setting"><span class="cfg-value">off by default</span><br><span class="cfg-label">hard problems think</span></td>
+                  <td data-label="Why (measured)">Measured across difficulty bands: thinking rescued <span class="num">15/40</span> hard-class problems vs <span class="num">4/40</span> without — a real gain exactly where tasks are hard. On HumanEval-30 it bought nothing (<span class="num">28/30</span> identical either way).</td>
                 </tr>
                 <tr>
                   <td>Vision</td>
-                  <td><span class="cfg-value">enabled</span><br><span class="cfg-label">mmproj-F16</span></td>
-                  <td><span class="num">6/6</span> on real browser screenshots (after the llama.cpp host-buffer regression was reverted — the fix trail is public).</td>
+                  <td data-label="Setting"><span class="cfg-value">enabled</span><br><span class="cfg-label">mmproj-F16</span></td>
+                  <td data-label="Why (measured)"><span class="num">6/6</span> on real browser screenshots (after the llama.cpp host-buffer regression was reverted — the fix trail is public).</td>
                 </tr>
                 <tr>
                   <td>Temperature</td>
-                  <td><span class="cfg-value">0</span></td>
-                  <td>Reproducibility first: a single-config cell showed a &plusmn;2-problem noise floor at temp 0 on LiveCodeBench-30. Freeze what you can.</td>
+                  <td data-label="Setting"><span class="cfg-value">0</span></td>
+                  <td data-label="Why (measured)">Reproducibility first: a single-config cell showed a &plusmn;2-problem noise floor at temp 0 on LiveCodeBench-30. Freeze what you can.</td>
                 </tr>
               </tbody>
             </table>
+            </div>
 
             <h2>What it delivers</h2>
-            <table class="magnet-table">
-              <thead><tr><th>Benchmark</th><th>Result</th><th>Conditions</th></tr></thead>
+            <div class="table-scroll" role="region" tabindex="0" aria-label="What it delivers">
+              <table class="magnet-table">
+              <thead><tr><th scope="col">Benchmark</th><th scope="col">Result</th><th scope="col">Conditions</th></tr></thead>
               <tbody>
                 <tr>
                   <td>GSM8K</td>
-                  <td><span class="num">96.7%</span> <span class="verdict-chip">58/60</span></td>
-                  <td>Paired 2&times;2, n=60, thinking on and off identical (McNemar p=1.0). Strict final-answer grading.</td>
+                  <td data-label="Result"><span class="num">96.7%</span> <span class="verdict-chip">58/60</span></td>
+                  <td data-label="Conditions">Paired 2&times;2, n=60, thinking on and off identical (McNemar p=1.0). Strict final-answer grading.</td>
                 </tr>
                 <tr>
                   <td>HumanEval-30</td>
-                  <td><span class="num">93%</span> <span class="verdict-chip">28/30</span></td>
-                  <td>Temp 0, thinking off, frozen 30-problem subset, seed 20260819. Failures: HumanEval/50 and /145 (runtime errors in generated code).</td>
+                  <td data-label="Result"><span class="num">93%</span> <span class="verdict-chip">28/30</span></td>
+                  <td data-label="Conditions">Temp 0, thinking off, frozen 30-problem subset, seed 20260819. Failures: HumanEval/50 and /145 (runtime errors in generated code).</td>
                 </tr>
                 <tr>
                   <td>LiveCodeBench-30</td>
-                  <td><span class="num">67%</span> <span class="verdict-chip">20/30</span> <span class="warn-chip">CI 49&ndash;81%</span></td>
-                  <td>Wilson 95% interval — always cite the interval. Split: easy 10/10, medium 8/10, hard 2/10. n=30 public subset, not the official full-set card.</td>
+                  <td data-label="Result"><span class="num">67%</span> <span class="verdict-chip">20/30</span> <span class="warn-chip">CI 49&ndash;81%</span></td>
+                  <td data-label="Conditions">Wilson 95% interval — always cite the interval. Split: easy 10/10, medium 8/10, hard 2/10. n=30 public subset, not the official full-set card.</td>
                 </tr>
                 <tr>
                   <td>Needle retrieval</td>
-                  <td><span class="num">99.6% of window</span></td>
-                  <td>Exact retrieval at every tested depth, two seeds, up to 261,130 of 262,144 tokens. Warm follow-ups on a loaded 198k doc: exact quote <span class="num">23.8 s</span>, yes/no <span class="num">10.0 s</span>, one-line summary <span class="num">17.5 s</span>.</td>
+                  <td data-label="Result"><span class="num">99.6% of window</span></td>
+                  <td data-label="Conditions">Exact retrieval at every tested depth, two seeds, up to 261,130 of 262,144 tokens. Warm follow-ups on a loaded 198k doc: exact quote <span class="num">23.8 s</span>, yes/no <span class="num">10.0 s</span>, one-line summary <span class="num">17.5 s</span>.</td>
                 </tr>
                 <tr>
                   <td>Vision (real UI)</td>
-                  <td><span class="num">6/6</span></td>
-                  <td>Real browser screenshots, structured answers.</td>
+                  <td data-label="Result"><span class="num">6/6</span></td>
+                  <td data-label="Conditions">Real browser screenshots, structured answers.</td>
                 </tr>
               </tbody>
             </table>
+            </div>
 
             <h2>The speed regimes — honest bands</h2>
             <p>Decode rate is not task latency, and warm numbers are not chat numbers. These are the bands we publish instead of a single hero figure; the cold and warm rows are content chunks/s, not token rates:</p>
-            <table class="magnet-table">
-              <thead><tr><th>Regime</th><th>Band</th><th>Label</th></tr></thead>
+            <div class="table-scroll" role="region" tabindex="0" aria-label="The speed regimes — honest bands">
+              <table class="magnet-table">
+              <thead><tr><th scope="col">Regime</th><th scope="col">Band</th><th scope="col">Label</th></tr></thead>
               <tbody>
-                <tr><td>Cold decode</td><td><span class="num">59.7&ndash;64 content chunks/s</span></td><td>The benchmark-band number. A content-chunk rate, not a validated tok/s.</td></tr>
-                <tr><td>Real chat (novel prose)</td><td><span class="num">11&ndash;24 tok/s</span></td><td>The traffic that actually flows. Published first by us.</td></tr>
-                <tr><td>Code</td><td><span class="num">~29&ndash;40 tok/s</span></td><td>Structured generation.</td></tr>
-                <tr><td>Warm repeats</td><td><span class="num">148&ndash;163 content chunks/s</span></td><td><span class="warn-chip">artifact</span> ngram repetition effect — same content-chunk unit as the cold row, so also not a validated tok/s — real on repeated structured output, meaningless as a chat claim.</td></tr>
-                <tr><td>200-word answer (wall)</td><td><span class="num">15.1 s</span></td><td>With the shipped speculation stack (17.8 s without).</td></tr>
+                <tr><td>Cold decode</td><td data-label="Band"><span class="num">59.7&ndash;64 content chunks/s</span></td><td data-label="Label">The benchmark-band number. A content-chunk rate, not a validated tok/s.</td></tr>
+                <tr><td>Real chat (novel prose)</td><td data-label="Band"><span class="num">11&ndash;24 tok/s</span></td><td data-label="Label">The traffic that actually flows. Published first by us.</td></tr>
+                <tr><td>Code</td><td data-label="Band"><span class="num">~29&ndash;40 tok/s</span></td><td data-label="Label">Structured generation.</td></tr>
+                <tr><td>Warm repeats</td><td data-label="Band"><span class="num">148&ndash;163 content chunks/s</span></td><td data-label="Label"><span class="warn-chip">artifact</span> ngram repetition effect — same content-chunk unit as the cold row, so also not a validated tok/s — real on repeated structured output, meaningless as a chat claim.</td></tr>
+                <tr><td>200-word answer (wall)</td><td data-label="Band"><span class="num">15.1 s</span></td><td data-label="Label">With the shipped speculation stack (17.8 s without).</td></tr>
               </tbody>
             </table>
+            </div>
 
             <h2>The honest ceilings</h2>
             <ul>
@@ -302,7 +309,8 @@
           <span>KyaniteLabs is operated by <a href="https://puenteworks.com">Simon Gonzalez De Cruz / PuenteWorks</a>.</span>
         </div>
       </div>
-    </footer>
+      <div class="container legal-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
+  </footer>
   </div>
 
   <script>

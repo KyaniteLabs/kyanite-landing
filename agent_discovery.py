@@ -26,9 +26,10 @@ Use this skill to find public KyaniteLabs tools, build notes, and implementation
 ## Workflow
 
 1. Read `https://kyanitelabs.tech/ai-sitemap.json` for the current public inventory.
-2. Use only repositories and products listed in that inventory as public proof.
-3. Read `https://kyanitelabs.tech/implementation` for supported implementation work.
-4. Send a human to `https://kyanitelabs.tech/implementation/intake` when the request needs scoping or approval.
+2. Browse the deduplicated public directory at `https://kyanitelabs.tech/projects` (Spanish: `https://kyanitelabs.tech/es/projects`).
+3. Use only repositories and products listed in that inventory as public proof.
+4. Read `https://kyanitelabs.tech/implementation` for supported implementation work.
+5. Send a human to `https://kyanitelabs.tech/implementation/intake` when the request needs scoping or approval.
 
 ## Boundaries
 
@@ -49,6 +50,8 @@ OPENAPI_DOCUMENT = {
     "paths": {
         "/api": {"get": {"summary": "List public API discovery resources", "responses": {"200": {"description": "Public API index"}}}},
         "/api/health": {"get": {"summary": "Check public site API health", "responses": {"200": {"description": "Service is available"}}}},
+        "/projects": {"get": {"summary": "Browse the deduplicated KyaniteLabs public project directory", "responses": {"200": {"description": "Public project directory HTML (Markdown when Accept: text/markdown)"}}}},
+        "/es/projects": {"get": {"summary": "Explorar el directorio público de proyectos de KyaniteLabs", "responses": {"200": {"description": "Public project directory in Spanish"}}}},
         "/ai-sitemap.json": {"get": {"summary": "Read the public KyaniteLabs inventory", "responses": {"200": {"description": "Public projects, products, and pages"}}}},
         "/api/contact": {"post": {
             "summary": "Submit the public contact form",
@@ -89,7 +92,7 @@ MCP_TOOLS = [
 AGENT_CARD = {
     "name": "KyaniteLabs Public Product Guide",
     "version": VERSION,
-    "description": "A read-only guide to KyaniteLabs public tools, build notes, and implementation paths. Family projects: Kinocut video-editing agent (https://kinocut.dev), PuenteWorks operations consulting (https://puenteworks.com), Cerafica ceramics (https://cerafica.com).",
+    "description": "A read-only guide to KyaniteLabs public tools, the project directory (https://kyanitelabs.tech/projects), build notes, and implementation paths. Family projects: Kinocut video-editing agent (https://kinocut.dev), PuenteWorks operations consulting (https://puenteworks.com), Cerafica ceramics (https://cerafica.com).",
     "supportedInterfaces": [{
         "url": f"{CANONICAL_BASE}/a2a/v1",
         "protocolBinding": "JSONRPC",
@@ -106,7 +109,7 @@ AGENT_CARD = {
         {
             "id": "public-product-discovery",
             "name": "Public product discovery",
-            "description": "Locate KyaniteLabs public tools, repositories, products, and build notes — including Kinocut (video editing), PuenteWorks (operations consulting), and Cerafica (ceramics).",
+            "description": "Locate KyaniteLabs public tools, repositories, products, and build notes via https://kyanitelabs.tech/projects (and /es/projects) — including Kinocut (video editing), PuenteWorks (operations consulting), and Cerafica (ceramics).",
             "tags": ["portfolio", "directory", "kinocut", "puenteworks", "cerafica", "ai-tools", "video-editing", "consulting", "ceramics"],
             "examples": ["What products does KyaniteLabs build?", "Find the video editing tool", "Where is the ceramics shop?"],
         },
@@ -258,6 +261,8 @@ The public API supports machine-readable discovery and human-approved contact, n
 - OpenAPI document: {CANONICAL_BASE}/openapi.json
 - Health: {CANONICAL_BASE}/api/health
 - Public inventory: {CANONICAL_BASE}/ai-sitemap.json
+- Project directory (EN): {CANONICAL_BASE}/projects
+- Project directory (ES): {CANONICAL_BASE}/es/projects
 
 Agents may read public discovery endpoints without authentication. Do not submit contact, newsletter, intake, purchase, or other state-changing requests without the affected human's explicit approval. Administrative endpoints and private systems are outside this public API.
 """
@@ -387,6 +392,8 @@ def mcp_endpoint():
         arguments = params.get("arguments") or {}
         if name == "list_public_resources":
             text = "\n".join([
+                f"Project directory (EN): {CANONICAL_BASE}/projects",
+                f"Project directory (ES): {CANONICAL_BASE}/es/projects",
                 f"Public inventory: {CANONICAL_BASE}/ai-sitemap.json",
                 f"Implementation help: {CANONICAL_BASE}/implementation",
                 f"Implementation intake: {CANONICAL_BASE}/implementation/intake",

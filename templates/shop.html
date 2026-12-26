@@ -3,12 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05070b">
   <title>Free tools — pay what you want — KyaniteLabs</title>
   <meta name="description" content="Open-source tools from KyaniteLabs. Install free. Tip any amount.">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta property="og:title" content="Free tools — pay what you want — KyaniteLabs">
   <meta property="og:description" content="Open-source tools from KyaniteLabs. Install free. Tip any amount.">
   <meta property="og:image" content="https://kyanitelabs.tech/static/brand/kyanitelabs-mark-primary-transparent-v2.png">
+  <meta name="twitter:card" content="summary_large_image">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kyanitelabs.tech/shop">
   <link rel="canonical" href="https://kyanitelabs.tech/shop">
@@ -16,9 +19,10 @@
   <link rel="alternate" type="text/plain" title="KyaniteLabs full AI-readable context" href="https://kyanitelabs.tech/llms-full.txt">
   <link rel="alternate" type="application/rss+xml" title="KyaniteLabs Blog Feed" href="https://kyanitelabs.tech/feed.xml">
   <link rel="icon" type="image/png" href="/static/brand/kyanite-icon-voronoi-64x64.png">
-  <link rel="stylesheet" href="/static/css/kyanite-system.css?v=20260601-structure-pass">
+  <link rel="stylesheet" href="/static/css/kyanite-system.css?v=portfolio-3">
+  <link rel="stylesheet" href="/static/css/product-design.css?v=portfolio-4">
   <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/posthog.js';document.body.appendChild(s);},0);},{once:true});</script>
-  <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/js/kyanite-nav.js?v=20260601-public-projects';document.body.appendChild(s);},0);},{once:true});</script>
+  <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/js/kyanite-nav.js?v=portfolio-2';document.body.appendChild(s);},0);},{once:true});</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -26,16 +30,12 @@
     <nav class="nav container" aria-label="Primary">
       <a class="brand-mark" href="/"><img src="/static/brand/kyanite-icon-voronoi-64x64.png" alt="" width="64" height="64" aria-hidden="true">KyaniteLabs</a>
       <div class="nav-links">
-        <a href="/#proof">Projects</a>
-        <a href="/implementation">Implementation</a>
-        <a href="/blog">Lab Notes</a>
-        <a href="/magnets">Free Resources</a>
-        <a class="active" href="/shop">Shop</a>
+        <a href="/projects">Projects</a>
+        <a href="/#plugins">Hermes plugins</a>
+        <a href="/blog">Lab notes</a>
         <a href="/about">About</a>
-        <a href="/#contact">Contact</a>
-        <a href="https://puenteworks.com">PuenteWorks</a>
-        <a class="nav-cta" href="/implementation/intake">Implementation Help</a>
         <a class="language-link" href="/es/shop" hreflang="es" lang="es">ES</a>
+        <a class="nav-cta" href="/implementation">Get setup help</a>
       </div>
     </nav>
   </header>
@@ -88,30 +88,22 @@
         </div>
         {% endif %}
         {% if tools %}
-        <div class="grid-2">
+        <div class="grid-2 tool-grid">
           {% for slug, tool in tools.items() %}
           <article class="product-card fade-up">
             {% if tool.image %}
-            <div class="artifact-cover artifact-cover-image">
-              <img src="{{ tool.image }}" alt="" loading="lazy">
-            </div>
-            {% else %}
-            <div class="artifact-cover" aria-hidden="true">
-              <span>{{ tool.category }}</span>
-              <strong>{{ tool.tile_code }}</strong>
+            <div class="portfolio-shop-art {{ tool.art }}" data-product="{{ tool.slug }}">
+              <img src="{{ tool.image }}" alt="" decoding="sync">
             </div>
             {% endif %}
             <div class="product-top">
-              <div>
-                <span class="mono-label">{{ tool.category }}</span>
-                <span class="tile-code">{{ tool.tile_code }}</span>
-              </div>
+              <span class="mono-label">{{ tool.category }}</span>
               <div class="product-price">Free to install</div>
             </div>
-            <h3>{{ tool.name }}</h3>
+            <h3><a href="/projects/{{ tool.slug }}">{{ tool.name }}</a></h3>
             <p>{{ tool.description }}</p>
             <div class="button-row">
-              <a class="btn" href="{{ tool.url }}">Get the tool</a>
+              <a class="btn btn-secondary" href="{{ tool.url }}">Get the tool</a>
               <a class="btn btn-primary" href="/shop/tip/{{ slug }}">Tip what you want</a>
             </div>
           </article>
@@ -121,7 +113,7 @@
         <p class="section-sub">No products are for sale yet. The tools stay free. A tip keeps the work going.</p>
         <div class="button-row">
           <a class="btn btn-primary" href="{{ SPONSORS_URL }}">Sponsor on GitHub</a>
-          <a class="btn" href="{{ KOFI_URL }}">Tip on Ko-fi</a>
+          <a class="btn btn-secondary" href="{{ KOFI_URL }}">Tip on Ko-fi</a>
         </div>
         {% endif %}
       </div>
@@ -135,12 +127,13 @@
           <a class="brand-mark" href="/"><img src="/static/brand/kyanite-icon-voronoi-64x64.png" alt="" width="64" height="64" aria-hidden="true">KyaniteLabs</a>
           <p>Agent-native tools, operator assets, and public product systems.</p>
         </div>
-        <div><h4>Proof</h4><a href="/about">About</a><a href="/#proof">Public repos</a><a href="/blog">Blog</a></div>
+        <div><h4>Proof</h4><a href="/about">About</a><a href="/projects">Public repos</a><a href="/blog">Blog</a></div>
         <div><h4>Support</h4><a href="/implementation">Implementation Help</a><a href="/implementation/intake">Implementation Intake</a><a href="https://github.com/sponsors/KyaniteLabs">Sponsor on GitHub</a><a href="https://ko-fi.com/kyanitelabs">Tip on Ko-fi</a></div>
         <div><h4>Contact</h4><a href="https://puenteworks.com">PuenteWorks</a><a href="mailto:info@kyanitelabs.tech">info@kyanitelabs.tech</a></div>
       </div>
       <div class="footer-bottom"><span>&copy; 2026 KyaniteLabs.</span><span>KyaniteLabs is operated by <a href="https://puenteworks.com">Simon Gonzalez De Cruz / PuenteWorks</a>.</span></div>
     </div>
+    <div class="container legal-links"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
   </footer>
 
 </body>
