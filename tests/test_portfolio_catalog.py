@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,55 @@ if str(ROOT / "scripts") not in sys.path:
 
 import check_portfolio  # noqa: E402
 from app import PUBLIC_PAGE_CACHE, PUBLIC_PROJECTS, PUBLIC_PROJECTS_ES, app  # noqa: E402
+
+
+_VOID_HTML_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+
+
+class _DomNode:
+    def __init__(self, tag: str, attrs: dict[str, str], parent: _DomNode | None) -> None:
+        self.tag = tag
+        self.attrs = attrs
+        self.id = attrs.get("id", "")
+        self.classes = set((attrs.get("class") or "").split())
+        self.parent = parent
+        self.children: list[_DomNode] = []
+
+    def has_ancestor(self, *, tag: str | None = None, cls: str | None = None, id_: str | None = None) -> bool:
+        cur = self.parent
+        while cur is not None:
+            if (tag is None or cur.tag == tag) and (cls is None or cls in cur.classes) and (id_ is None or cur.id == id_):
+                return True
+            cur = cur.parent
+        return False
+
+
+class _SimpleDomParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.root = _DomNode("document", {}, None)
+        self._stack = [self.root]
+        self.nodes: list[_DomNode] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        node = _DomNode(tag.lower(), {k.lower(): (v or "") for k, v in attrs}, self._stack[-1])
+        self._stack[-1].children.append(node)
+        self.nodes.append(node)
+        if node.tag not in _VOID_HTML_TAGS:
+            self._stack.append(node)
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        for idx in range(len(self._stack) - 1, 0, -1):
+            if self._stack[idx].tag == t:
+                del self._stack[idx:]
+                break
+
+
+def _parse_dom(html: str) -> list[_DomNode]:
+    parser = _SimpleDomParser()
+    parser.feed(html)
+    return parser.nodes
 
 
 class PortfolioCatalogTests(unittest.TestCase):
@@ -121,7 +171,6 @@ class PortfolioCatalogTests(unittest.TestCase):
         self.assertTrue(any("Cannot confirm public source KyaniteLabs/SandRunes" in e for e in check_portfolio.source_changes(self.catalog, api=private_drift)))
 
     def test_all_projects_render_with_jsonld_og_image_and_matching_design_theme(self) -> None:
-        from bs4 import BeautifulSoup
         from app import SHOP_TOOLS
 
         css = (ROOT / "static/css/product-design.css").read_text(encoding="utf-8")
@@ -141,9 +190,15 @@ class PortfolioCatalogTests(unittest.TestCase):
                 self.assertEqual(self.client.get(p["image"]).status_code, 200)
                 self.assertEqual(self.client.get(p["icon"]).status_code, 200)
 
-        dir_soup = BeautifulSoup(self.client.get("/projects").get_data(as_text=True), "html.parser")
-        self.assertEqual(len(dir_soup.select("#product-grid > a.work")), 19)
-        self.assertEqual(len(dir_soup.select("#research-section a.work.research-row")), 7)
+        dir_nodes = _parse_dom(self.client.get("/projects").get_data(as_text=True))
+        product_cards = [
+            n for n in dir_nodes if n.tag == "a" and "work" in n.classes and n.parent is not None and n.parent.id == "product-grid"
+        ]
+        research_rows = [
+            n for n in dir_nodes if n.tag == "a" and {"work", "research-row"} <= n.classes and n.has_ancestor(id_="research-section")
+        ]
+        self.assertEqual(len(product_cards), 19)
+        self.assertEqual(len(research_rows), 7)
 
         for catalog in (PUBLIC_PROJECTS, PUBLIC_PROJECTS_ES):
             for project in catalog:
@@ -275,8 +330,6 @@ class PortfolioCatalogTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, f"stdout={result.stdout}\nstderr={result.stderr}")
 
     def test_unified_nav_meta_and_shop_buttons_across_site(self) -> None:
-        from bs4 import BeautifulSoup
-
         routes = [
             "/", "/es/", "/projects", "/es/projects", "/about", "/es/about",
             "/blog", "/es/blog", "/shop", "/es/shop", "/shop/tip/sandrunes",
@@ -291,18 +344,19 @@ class PortfolioCatalogTests(unittest.TestCase):
                 self.assertIn("kyanite-nav.js", html)
                 self.assertIn('property="og:image"', html)
                 self.assertIn('name="twitter:card"', html)
-                soup = BeautifulSoup(html, "html.parser")
-                nav_links = soup.select(".topbar .nav-links a")
+                nodes = _parse_dom(html)
+                nav_links = [
+                    n for n in nodes if n.tag == "a" and n.has_ancestor(cls="nav-links") and n.has_ancestor(cls="topbar")
+                ]
                 self.assertGreaterEqual(len(nav_links), 5)
                 self.assertLessEqual(len(nav_links), 6)
 
         for shop_route in ("/shop", "/shop/tip/sandrunes"):
-            soup = BeautifulSoup(self.client.get(shop_route).get_data(as_text=True), "html.parser")
-            for btn in soup.select(".btn"):
-                classes = set(btn.get("class") or [])
-                self.assertTrue(classes & {"btn-primary", "btn-secondary"}, f"Bare .btn on {shop_route}: {btn}")
-        tip_soup = BeautifulSoup(self.client.get("/shop/tip/sandrunes").get_data(as_text=True), "html.parser")
-        self.assertIsNotNone(tip_soup.select_one("footer.lab-footer"))
+            nodes = _parse_dom(self.client.get(shop_route).get_data(as_text=True))
+            for btn in (n for n in nodes if "btn" in n.classes):
+                self.assertTrue(btn.classes & {"btn-primary", "btn-secondary"}, f"Bare .btn on {shop_route}: {btn.attrs}")
+        tip_nodes = _parse_dom(self.client.get("/shop/tip/sandrunes").get_data(as_text=True))
+        self.assertTrue(any(n.tag == "footer" and "lab-footer" in n.classes for n in tip_nodes))
 
     def test_forms_return_refs_and_500_errors_never_leak_exceptions(self) -> None:
         from unittest.mock import patch
@@ -368,11 +422,10 @@ class PortfolioCatalogTests(unittest.TestCase):
         directory = self.client.get("/projects").get_data(as_text=True)
         self.assertNotIn('loading="lazy"', directory)
 
-        from bs4 import BeautifulSoup
         for slug in ("sandrune-apple-silicon-linux", "lab-notes-the-kv-verdict", "claude-code-productivity-pack"):
-            soup = BeautifulSoup(self.client.get(f"/blog/{slug}").get_data(as_text=True), "html.parser")
-            for table in soup.select("table"):
-                self.assertIsNotNone(table.find_parent(class_="table-scroll"), f"Unwrapped table in /blog/{slug}")
+            nodes = _parse_dom(self.client.get(f"/blog/{slug}").get_data(as_text=True))
+            for table in (n for n in nodes if n.tag == "table"):
+                self.assertTrue(table.has_ancestor(cls="table-scroll"), f"Unwrapped table in /blog/{slug}")
 
         sandrunes = self.client.get("/projects/sandrunes").get_data(as_text=True)
         self.assertIn("product-btn product-btn-primary", sandrunes)
