@@ -1,0 +1,55 @@
+{% extends "portfolio-base.html" %}
+{% set title = 'Proyectos — KyaniteLabs' if es else 'Projects — KyaniteLabs' %}
+{% set description = 'Explora el catálogo de software, plugins y estudios del laboratorio.' if es else 'Find software, agent plugins and research from KyaniteLabs by name or topic.' %}
+{% set listed = projects %}
+{% block head %}
+  {% include "portfolio-schema.html" %}
+  <script src="/static/js/project-search.js" defer></script>
+{% endblock %}
+{% block content %}
+<section class="container lab-block directory">
+  <h1>{{ 'Proyectos' if es else 'Projects' }}</h1>
+  <p>{{ description }}</p>
+  <div class="filters" hidden>
+    <label>{{ 'Buscar' if es else 'Search' }}
+      <input type="search" id="project-query" placeholder="{{ 'Nombre o palabra clave' if es else 'Name or keyword' }}">
+    </label>
+    <label>{{ 'Tema' if es else 'Topic' }}
+      <select id="project-group">
+        <option value="">{{ 'Todos' if es else 'All topics' }}</option>
+        {% for key, label in groups.items() %}<option value="{{ key }}">{{ label[es] }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>{{ 'Tipo' if es else 'Type' }}
+      <select id="project-status">
+        <option value="">{{ 'Todos' if es else 'All types' }}</option>
+        {% for key, label in statuses.items() %}<option value="{{ key }}">{{ label[es] }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn btn-secondary" id="clear-filters" type="button">{{ 'Restablecer' if es else 'Reset' }}</button>
+  </div>
+  <h2 id="project-count" aria-live="polite">{{ projects|length }} {{ 'proyectos' if es else 'projects' }}</h2>
+  {% set visual_projects = projects|selectattr('image')|list %}
+  {% set research_projects = projects|rejectattr('image')|list %}
+  <div class="work-grid" id="product-grid">{% for p in visual_projects %}{% set eager = loop.index <= 3 %}{% include "project-card.html" %}{% endfor %}</div>
+  {% if research_projects %}
+  <div class="research-section" id="research-section">
+    <div class="research-header">
+      <h2>{{ 'Investigación y prototipos' if es else 'Research & prototypes' }}</h2>
+      <p>{{ 'Benchmarks reproducibles, notas de hardware y prototipos archivados.' if es else 'Reproducible benchmarks, hardware notes and archived prototypes.' }}</p>
+    </div>
+    <div class="research-list">
+      {% for p in research_projects %}
+      <a class="work research-row" href="{{ p.path }}" data-group="{{ p.group }}" data-status="{{ p.kind }}"
+         data-key="{{ p.slug }}" data-aliases="{{ aliases.get(p.slug, [])|join(' ') if aliases is defined else '' }}">
+        <span class="work-tag">{{ p.tag }}</span>
+        <span class="research-title">{{ p.name }}</span>
+        <span class="research-summary">{{ p.description }}</span>
+        <span class="research-arrow" aria-hidden="true">↗</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

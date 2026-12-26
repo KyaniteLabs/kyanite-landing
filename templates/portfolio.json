@@ -1,0 +1,751 @@
+{
+  "projects": [
+    {
+      "slug": "sandrunes",
+      "name": "SandRunes",
+      "group": "local",
+      "status": "tool",
+      "summary": "Run language, vision and audio models locally on your own hardware.",
+      "summary_es": "Ejecuta modelos de lenguaje, visión y audio en tu propio equipo.",
+      "example": "Choose a GGUF model and compare generation speed on your GPU. The linked Apple Silicon study covers an earlier build.",
+      "example_es": "Elige un modelo GGUF y compara la velocidad de generación en tu GPU. El estudio de Apple Silicon cubre una versión anterior.",
+      "repository": "KyaniteLabs/SandRunes",
+      "release": "v0.10.3",
+      "image": "/static/brand/portfolio/sandrunes.webp",
+      "artwork": {
+        "path": "assets/sandrunes-hero.webp",
+        "revision": "46ba710c8e140153a47498c3b8d0c205f3f1b1b0",
+        "blob": "36f2ccde79258d5c7ce5b2b277265892f97b0500",
+        "guide": "DESIGN-SYSTEM.md",
+        "format": "panel",
+        "icon_blob": "a03ee148aa76615d7ff6c9c215a6802946ddafb5"
+      },
+      "license": "MIT",
+      "aliases": [
+        "sandrune"
+      ],
+      "companions": [
+        "homebrew-tap"
+      ],
+      "article": "sandrune-apple-silicon-linux",
+      "shop": true,
+      "featured": true,
+      "design": {
+        "repository": "KyaniteLabs/SandRunes",
+        "revision": "46ba710c8e140153a47498c3b8d0c205f3f1b1b0",
+        "path": "DESIGN-SYSTEM.md",
+        "blob": "9bfb7a8c552b3c4fa79acd7e446d0989d0de8787"
+      },
+      "icon": "/static/brand/icons/sandrunes-512.png"
+    },
+    {
+      "slug": "kinocut",
+      "name": "Kinocut",
+      "group": "creative",
+      "status": "tool",
+      "summary": "Trim video, add captions and check the final cut with FFmpeg and an AI agent.",
+      "summary_es": "Recorta video, añade subtítulos y revisa el montaje final con FFmpeg y un agente de IA.",
+      "example": "Make a short vertical clip from a longer recording. Review the video receipt to see which operations ran.",
+      "example_es": "Convierte una grabación larga en un clip vertical. Revisa el registro de edición para ver qué operaciones se ejecutaron.",
+      "repository": "KyaniteLabs/kinocut",
+      "release": "v2.4.0",
+      "image": "/static/brand/portfolio/kinocut.webp",
+      "artwork": {
+        "local_blob": "2d7a87d3d171fc69c672b22622cc008ee0fceb5d",
+        "icon_blob": "3198047e1401c7136712af19e24ed1157a5dba56",
+        "format": "panel",
+        "guide": "assets/BRANDING.md"
+      },
+      "license": "Apache-2.0",
+      "site": "https://kinocut.dev",
+      "aliases": [
+        "mcp-video"
+      ],
+      "companions": [
+        "kinocut-site"
+      ],
+      "article": "why-kinocut-matters",
+      "shop": true,
+      "plugin": "kinocut",
+      "featured": true,
+      "design": {
+        "repository": "KyaniteLabs/kinocut-site",
+        "revision": "ae6f7f2c0e3997d3ce5d83ccee8325bcef81161c",
+        "path": "css/tokens.css",
+        "blob": "f17dba3eecb1c2f8de71f6fb1873a17ae9aa07ab"
+      },
+      "icon": "/static/brand/icons/kinocut-512.png"
+    },
+    {
+      "slug": "dialectos",
+      "name": "DialectOS",
+      "group": "creative",
+      "status": "tool",
+      "summary": "Adapt Spanish copy for 25 regional varieties while preserving formatting and terminology.",
+      "summary_es": "Adapta textos a 25 variantes regionales del español sin perder el formato ni la terminología.",
+      "example": "Compare the same checkout instructions for Mexico and Argentina. Review the level of formality and check the glossary before shipping.",
+      "example_es": "Compara las mismas instrucciones de pago para México y Argentina. Revisa el nivel de formalidad y el glosario antes de publicar.",
+      "repository": "KyaniteLabs/DialectOS",
+      "release": "v0.3.2",
+      "image": "/static/brand/portfolio/dialectos.webp",
+      "artwork": {
+        "local_blob": "d5d598a2cc8c0000488dd83fbf3d0e1220012f12",
+        "icon_blob": "92cf12a59b04f39f53ad14a5f9b3acbdf3f9fada",
+        "format": "panel",
+        "path": "assets/dialectos-hero.webp",
+        "revision": "fef6e13dedaf473c6755e5dd0b86f70506638489",
+        "blob": "7f5696e2f9bf3c4eecf4cebefe05dbc9963a6b99"
+      },
+      "license": "Apache-2.0",
+      "site": "https://kyanitelabs.github.io/DialectOS/",
+      "shop": true,
+      "featured": true,
+      "design": {
+        "repository": "KyaniteLabs/DialectOS",
+        "revision": "fef6e13dedaf473c6755e5dd0b86f70506638489",
+        "path": "docs/index.html",
+        "blob": "38fcad3f77f0ad08b67cd611769526e634a921b3"
+      },
+      "icon": "/static/brand/icons/dialectos-512.png"
+    },
+    {
+      "slug": "tastecheck",
+      "name": "TasteCheck",
+      "group": "dev",
+      "status": "tool",
+      "summary": "Review typography, accessibility and interaction states in a working interface.",
+      "summary_es": "Revisa la tipografía, la accesibilidad y los estados de una interfaz en funcionamiento.",
+      "example": "Compare a page before and after a change at phone and desktop widths. A scoped design review is not an effectiveness guarantee.",
+      "example_es": "Compara una página antes y después de un cambio en móvil y escritorio. Una revisión de diseño tiene un alcance limitado y no garantiza resultados.",
+      "repository": "KyaniteLabs/tastecheck",
+      "release": "v2.0.1",
+      "image": "/static/brand/portfolio/tastecheck.webp",
+      "artwork": {
+        "local_blob": "81084a065d1fb4e97c6f0b8e9ba0c5c9337bd088",
+        "icon_blob": "c188f8e707b51f4d97cb2bd20612831efb340096",
+        "format": "panel",
+        "guide": "site/DESIGN-SYSTEM.md",
+        "path": "docs/hero/tastecheck-hermes-a1-512.png",
+        "revision": "5a9a94ebf89d4df556e40e2dd46d3bb57faf177b",
+        "blob": "c188f8e707b51f4d97cb2bd20612831efb340096"
+      },
+      "license": "MIT",
+      "site": "https://kyanitelabs.github.io/tastecheck/",
+      "shop": true,
+      "featured": true,
+      "design": {
+        "repository": "KyaniteLabs/tastecheck",
+        "revision": "5a9a94ebf89d4df556e40e2dd46d3bb57faf177b",
+        "path": "site/tokens.css",
+        "blob": "db5abc607d0251b569ee7b6b4cf7d673c92be6c5"
+      },
+      "icon": "/static/brand/icons/tastecheck-512.png"
+    },
+    {
+      "slug": "iolite",
+      "name": "Iolite",
+      "group": "local",
+      "status": "tool",
+      "summary": "Compare LLM speed, cost and intelligence on a 3D Pareto front and route tasks across your plans.",
+      "summary_es": "Compara velocidad, costo y capacidad de modelos LLM en una frontera de Pareto 3D y enruta tareas según tus planes.",
+      "example": "Shortlist models for a latency or price limit. Check when the underlying measurements were collected.",
+      "example_es": "Filtra los modelos según tus límites de latencia o precio. Revisa la fecha de las mediciones.",
+      "repository": "KyaniteLabs/llm-3d-viz",
+      "release": "v1.0.0",
+      "image": "/static/brand/portfolio/iolite.webp",
+      "artwork": {
+        "local_blob": "a2b6ae0660d84b0f5f5c7da214e78ad4418e8d87",
+        "icon_blob": "571aa31bba8ffabccbff2ed1601e82d0f74b0b00",
+        "format": "panel",
+        "guide": "DESIGN-SYSTEM.md"
+      },
+      "license": "MIT",
+      "site": "https://viz.kyanitelabs.tech/",
+      "aliases": [
+        "llm-3d-viz"
+      ],
+      "plugin": "iolite",
+      "featured": true,
+      "design": {
+        "repository": "KyaniteLabs/llm-3d-viz",
+        "revision": "f4f31d7953cc0f51ce99c5bb0c6577bf616434ef",
+        "path": "src/styles/tokens.css",
+        "blob": "12428c31ac796871a5c4c80a48e29dfd9f3609cd"
+      },
+      "icon": "/static/brand/icons/iolite-512.png"
+    },
+    {
+      "slug": "openglaze",
+      "name": "OpenGlaze",
+      "group": "creative",
+      "status": "tool",
+      "summary": "Calculate glaze chemistry, compare recipes and estimate thermal expansion.",
+      "summary_es": "Calcula la química de los esmaltes, compara recetas y estima la expansión térmica.",
+      "example": "Change one ingredient and compare the unity molecular formula. Confirm the result with a fired test tile.",
+      "example_es": "Cambia un ingrediente y compara la fórmula molecular unitaria. Confirma el resultado con una prueba de cocción.",
+      "repository": "KyaniteLabs/openglaze",
+      "release": "v1.2.0",
+      "image": "/static/brand/portfolio/openglaze.webp",
+      "artwork": {
+        "local_blob": "f56015658e0b1df348176793e6567d55d8687080",
+        "icon_blob": "4a83d7dc2cf961bc9b7896df342e937d3aecd711",
+        "format": "panel",
+        "guide": "static/css/design-system.css",
+        "path": "branding/openglaze-512.png",
+        "revision": "7a963014ad34fecc21c28194e1c589a751a1488c",
+        "blob": "4a83d7dc2cf961bc9b7896df342e937d3aecd711"
+      },
+      "license": "MIT",
+      "site": "https://kyanitelabs.github.io/openglaze/",
+      "shop": true,
+      "featured": true,
+      "design": {
+        "repository": "KyaniteLabs/openglaze",
+        "revision": "7a963014ad34fecc21c28194e1c589a751a1488c",
+        "path": "static/css/design-system.css",
+        "blob": "b8a8ae7218da07c9a4728029ec4af49692027629"
+      },
+      "icon": "/static/brand/icons/openglaze-512.png"
+    },
+    {
+      "slug": "epoch",
+      "name": "Epoch",
+      "group": "agents",
+      "status": "tool",
+      "summary": "Estimate project duration, cost and schedule risk.",
+      "summary_es": "Estima la duración, el costo y los riesgos del calendario de un proyecto.",
+      "example": "Use optimistic, likely and pessimistic estimates to model a delivery window. Revisit it after the work finishes.",
+      "example_es": "Modela un plazo con estimaciones optimistas, probables y pesimistas. Compáralo con el tiempo real al terminar.",
+      "repository": "KyaniteLabs/Epoch",
+      "release": "v0.8.0",
+      "image": "/static/brand/portfolio/epoch.webp",
+      "artwork": {
+        "local_blob": "eb41660ebd769a5c70a6b79898613ff39233519c",
+        "icon_blob": "cfb21d45a31b5e9e71ee622a2caf8c6b84d5c533",
+        "format": "panel",
+        "guide": "assets/BRANDING.md",
+        "path": "branding/epoch-512.png",
+        "revision": "0eb8865c50f6484aad0c9641cffa6a7de1a1d7e2",
+        "blob": "cfb21d45a31b5e9e71ee622a2caf8c6b84d5c533"
+      },
+      "license": "Apache-2.0",
+      "shop": true,
+      "plugin": "epoch",
+      "design": {
+        "repository": "KyaniteLabs/Epoch",
+        "revision": "0eb8865c50f6484aad0c9641cffa6a7de1a1d7e2",
+        "path": "site/index.html",
+        "blob": "0eb2cb450f77fed0ae6915b0a7e6034fa87da817"
+      },
+      "icon": "/static/brand/icons/epoch-512.png"
+    },
+    {
+      "slug": "ag4te",
+      "name": "AG4TE",
+      "group": "dev",
+      "status": "tool",
+      "summary": "Dig a Git repository's history into visual strata, eras and work-type rhythms inside Hermes Desktop.",
+      "summary_es": "Analiza el historial de Git como estratos visuales, etapas y ritmos de trabajo en Hermes Desktop.",
+      "example": "Run a local dig from Hermes Desktop or /ag4te to inspect eras, quiet gaps and co-change hotspots. Wraps the devarch CLI and supersedes the Dev Learning Archaeologist prompt workflow.",
+      "example_es": "Ejecuta un análisis local desde Hermes Desktop o /ag4te para ver etapas, pausas y archivos que cambian juntos. Usa el CLI devarch e integra el método de Dev Learning Archaeologist.",
+      "repository": "KyaniteLabs/ag4te",
+      "release": "v0.4.0",
+      "image": "/static/brand/portfolio/ag4te.webp",
+      "artwork": {
+        "local_blob": "f3eb949bfb7f5ffeb8ce448e894befaefcb437e0",
+        "icon_blob": "eb9045ea90f759e1b69d10a27712212c28760ebc",
+        "format": "panel",
+        "guide": "docs/DESIGN-PREFLIGHT.md",
+        "path": "plugins/ag4te-hermes/docs/banner.png",
+        "revision": "504f9c70b6cc3a66acd08148b3e0d7ac1aec7003",
+        "blob": "464191f0abf991c1ed263a72e9ca17912ea338d4"
+      },
+      "license": "Apache-2.0",
+      "aliases": [
+        "devarch-framework",
+        "devarch",
+        "dev-learning-archaeologist"
+      ],
+      "companions": [
+        "simongonzalezdc/dev-learning-archaeologist"
+      ],
+      "shop": true,
+      "plugin": "ag4te",
+      "design": {
+        "repository": "KyaniteLabs/ag4te",
+        "revision": "504f9c70b6cc3a66acd08148b3e0d7ac1aec7003",
+        "path": "plugins/ag4te-hermes/desktop/plugin.js",
+        "blob": "0e711ea9cc6cf3814f23265bff2404b1a60d5bed"
+      },
+      "icon": "/static/brand/icons/ag4te-512.png"
+    },
+    {
+      "slug": "fl4write",
+      "name": "FL4WRITE",
+      "group": "dev",
+      "status": "preview",
+      "summary": "Review changes on your own infrastructure using project-specific rules.",
+      "summary_es": "Revisa cambios en tu propia infraestructura con las reglas de cada proyecto.",
+      "example": "Compare a review finding with the rule that prompted it. Check the self-hosting requirements before connecting a repository.",
+      "example_es": "Compara cada observación con la regla que la motivó. Revisa los requisitos de alojamiento antes de conectar un repositorio.",
+      "repository": "KyaniteLabs/fl4write",
+      "image": "/static/brand/portfolio/fl4write.webp",
+      "artwork": {
+        "local_blob": "3c34983e14418d0319c62d75e63fbd165bb5274e",
+        "icon_blob": "46d3c418417bbd2bc96dc6afe20cb3606a7ef3ba",
+        "format": "panel",
+        "guide": "branding/BRANDING.md",
+        "path": "branding/fl4write-192.png",
+        "revision": "dcb2f2e824f39c3aa017958b6571d9a9e1bd39b1",
+        "blob": "06b384ad5bd45de691ee4e77dff47e5909026131"
+      },
+      "license": "Apache-2.0",
+      "icon": "/static/brand/icons/fl4write-512.png"
+    },
+    {
+      "slug": "checkyourself",
+      "name": "CheckYourself",
+      "group": "dev",
+      "status": "tool",
+      "summary": "Inspect what an AI-built app actually implements and what still needs verification.",
+      "summary_es": "Comprueba qué funciones tiene una aplicación creada con IA y cuáles faltan por verificar.",
+      "example": "Run a read-only audit and inspect the evidence behind each score. Scores do not certify production safety.",
+      "example_es": "Ejecuta una auditoría de solo lectura y revisa las pruebas de cada puntuación. Los resultados no certifican la seguridad en producción.",
+      "repository": "KyaniteLabs/checkyourself",
+      "image": "/static/brand/portfolio/checkyourself.webp",
+      "artwork": {
+        "local_blob": "13b834644c7a9fd92956af497729391fcdcdefef",
+        "icon_blob": "96511ce02ce844dcd070570938abf8a5176651c8",
+        "format": "panel",
+        "guide": "branding/BRANDING.md",
+        "path": "branding/checkyourself-192.png",
+        "revision": "b2313025f7ca832cdb4f701ed33c3f50e8d9724e",
+        "blob": "4b122e574ce66cb51139be7a7533355080aa6bdb"
+      },
+      "license": "Apache-2.0",
+      "site": "https://kyanitelabs.github.io/checkyourself/",
+      "shop": true,
+      "ignored_release": "retrofit-2026-09-05",
+      "design": {
+        "repository": "KyaniteLabs/checkyourself",
+        "revision": "b2313025f7ca832cdb4f701ed33c3f50e8d9724e",
+        "path": "index.html",
+        "blob": "2f70fc0578f51e31b201ef4b7d3c8f01d77e011a"
+      },
+      "icon": "/static/brand/icons/checkyourself-512.png"
+    },
+    {
+      "slug": "unbl0ck",
+      "name": "UNBL0CK",
+      "group": "agents",
+      "status": "tool",
+      "summary": "Collect prompts, pending approvals and blocked Kanban cards in one queue.",
+      "summary_es": "Reúne preguntas, aprobaciones pendientes y tarjetas bloqueadas en una sola cola.",
+      "example": "Open a pending question, read the original context and decide whether to answer it or return to the conversation.",
+      "example_es": "Abre una pregunta pendiente, lee el contexto original y decide si quieres responder o volver a la conversación.",
+      "repository": "KyaniteLabs/unbl0ck",
+      "release": "v0.6.2",
+      "image": "/static/brand/portfolio/unbl0ck.png",
+      "artwork": {
+        "path": "assets/logo/banner-dark.png",
+        "revision": "746fb979e17744fcfd46f684e4e4c47f1097a3b8",
+        "blob": "8d3eebf53b2e42be98baa11b125d822dcefaaef2",
+        "format": "panel",
+        "icon_blob": "dba58cbacd79f8912c9de2a269561bafcdb9659f"
+      },
+      "license": "MIT",
+      "plugin": "unbl0ck",
+      "design": {
+        "repository": "KyaniteLabs/unbl0ck",
+        "revision": "746fb979e17744fcfd46f684e4e4c47f1097a3b8",
+        "path": "design/unbl0ck.css",
+        "blob": "74fcb87c3af41b7a59e0d367ce972aeb5c65168e"
+      },
+      "icon": "/static/brand/icons/unbl0ck-512.png"
+    },
+    {
+      "slug": "selenite",
+      "name": "Selenite",
+      "group": "agents",
+      "status": "tool",
+      "summary": "Find unnecessary steps and waiting time in agent workflows.",
+      "summary_es": "Identifica pasos y esperas innecesarias en el trabajo con agentes.",
+      "example": "Review when an agent asks for help. Identify repeated manual steps that it could handle within its permissions.",
+      "example_es": "Revisa cuándo pide ayuda el agente. Identifica tareas repetitivas que podría realizar dentro de sus permisos.",
+      "repository": "KyaniteLabs/selenite",
+      "image": "/static/brand/portfolio/selenite.webp",
+      "artwork": {
+        "local_blob": "90d82e8285e1e4761ce1102043b495fb2c3081bd",
+        "icon_blob": "de407157b3fa5aa234f7c474388295e89604c5ed",
+        "format": "panel",
+        "guide": "docs/DESIGN-SYSTEM.md",
+        "path": "branding/selenite-512.png",
+        "revision": "787651a7a13ae7205e818317134bab089ce044df",
+        "blob": "de407157b3fa5aa234f7c474388295e89604c5ed"
+      },
+      "license": "MIT",
+      "plugin": "selenite",
+      "design": {
+        "repository": "KyaniteLabs/selenite",
+        "revision": "787651a7a13ae7205e818317134bab089ce044df",
+        "path": "docs/DESIGN-SYSTEM.md",
+        "blob": "f3e4513e2e5f253f12982a2a4a3b2fe75b35b62e"
+      },
+      "icon": "/static/brand/icons/selenite-512.png"
+    },
+    {
+      "slug": "elixis",
+      "name": "Elixis",
+      "group": "creative",
+      "status": "tool",
+      "summary": "Find recurring patterns in source material for a brand, name or design system.",
+      "summary_es": "Encuentra patrones en el material de referencia de una marca, un nombre o un sistema de diseño.",
+      "example": "Compare a draft voice guide with the source examples that informed it.",
+      "example_es": "Compara una guía de estilo con los ejemplos originales que sirvieron para crearla.",
+      "repository": "KyaniteLabs/Elixis",
+      "release": "v1.0.0",
+      "image": "/static/brand/portfolio/elixis.webp",
+      "artwork": {
+        "local_blob": "83bb57a4c216f3bd6cc829c10847dd574440537b",
+        "icon_blob": "5ab235f6c3122309739dcafb1d9dd26b9cd9dd00",
+        "format": "panel",
+        "guide": "branding/BRANDING.md",
+        "path": "branding/elixis-192.png",
+        "revision": "9aae5447fabca262d40a748b077dee4c7af9b993",
+        "blob": "1d8eaef3d0879778b94c50fd335d0d37c7708ab1"
+      },
+      "license": "Apache-2.0",
+      "site": "https://kyanitelabs.github.io/Elixis/",
+      "shop": true,
+      "design": {
+        "repository": "KyaniteLabs/Elixis",
+        "revision": "9aae5447fabca262d40a748b077dee4c7af9b993",
+        "path": "docs/index.html",
+        "blob": "ae7980a2e1371893e5cb476663ad49c11e40ab65"
+      },
+      "icon": "/static/brand/icons/elixis-512.png"
+    },
+    {
+      "slug": "s1ntr",
+      "name": "S1NTR",
+      "group": "creative",
+      "status": "preview",
+      "summary": "Create generative visuals, audio and motion pieces with code.",
+      "summary_es": "Crea imágenes, audio y animaciones generativas con código.",
+      "example": "Preview a sketch locally using the sinter command. The public snapshot is source available under a business source license.",
+      "example_es": "Previsualiza un boceto localmente con el comando sinter. La versión pública está disponible bajo una licencia de código fuente empresarial.",
+      "repository": "KyaniteLabs/s1ntr",
+      "image": "/static/brand/portfolio/s1ntr.png",
+      "artwork": {
+        "path": "assets/s1ntr-logo.png",
+        "revision": "afa01227236bd8bc42a8533271e579dd70451784",
+        "blob": "5a3e6950417e51d8e876faccf53652230ccd6955",
+        "format": "panel",
+        "icon_blob": "656a7fa613fc55a3b4b6b22b2a6079015e4d8f18"
+      },
+      "license": "BUSL-1.1",
+      "aliases": [
+        "sinter"
+      ],
+      "icon": "/static/brand/icons/s1ntr-512.png"
+    },
+    {
+      "slug": "achiote",
+      "name": "Achiote",
+      "group": "creative",
+      "status": "tool",
+      "summary": "Research family dishes from fragments of taste, sound and cultural memory.",
+      "summary_es": "Investiga platos familiares a partir de sabores, sonidos y recuerdos culturales.",
+      "example": "Compare possible ingredients and techniques with the MCP server. An earlier folder-based research workflow is linked alongside the source.",
+      "example_es": "Compara ingredientes y técnicas con el servidor MCP. También puedes consultar el método anterior basado en carpetas.",
+      "repository": "KyaniteLabs/Achiote",
+      "image": "/static/brand/portfolio/achiote.webp",
+      "artwork": {
+        "path": "branding/achiote-hero.webp",
+        "revision": "2a6a01de9bcacb9be09b5bd646af5b8092a8adc9",
+        "blob": "2f1975de7e5714e789aaecde10ea8de3c2691975",
+        "guide": "branding/BRANDING.md",
+        "format": "panel",
+        "icon_blob": "1105711ee3e2e61084f725545b99760b98444a39"
+      },
+      "license": "BUSL-1.1",
+      "aliases": [
+        "achiote-food-memory-researcher"
+      ],
+      "companions": [
+        "simongonzalezdc/achiote-food-memory-researcher"
+      ],
+      "design": {
+        "repository": "KyaniteLabs/Achiote",
+        "revision": "2a6a01de9bcacb9be09b5bd646af5b8092a8adc9",
+        "path": "docs/landing/site.css",
+        "blob": "b245da3c723082fb5d00f848d6e45ac8f8f1559c"
+      },
+      "icon": "/static/brand/icons/achiote-512.png"
+    },
+    {
+      "slug": "innerscape",
+      "name": "Innerscape",
+      "group": "personal",
+      "status": "tool",
+      "summary": "Log check-ins and journal entries with a built-in Unstuck Coach in Hermes Desktop and chat.",
+      "summary_es": "Registra estados de ánimo y notas de diario con el asistente Unstuck Coach integrado en Hermes Desktop y el chat.",
+      "example": "Save a confirmed check-in or open Get unstuck to turn an overwhelming task into one small next step. A standalone Unstuck Coach web demo is also linked below.",
+      "example_es": "Guarda un registro confirmado o abre Get unstuck para convertir una tarea abrumadora en un siguiente paso manejable. Abajo también se enlaza la demo web independiente.",
+      "repository": "KyaniteLabs/Innerscape",
+      "image": "/static/brand/portfolio/innerscape.webp",
+      "artwork": {
+        "local_blob": "cbc3645eed998614fd65bf50d8417ddf11f6a828",
+        "icon_blob": "f5699eaea3dc94fd8e21cb32bcf3d8e569309807",
+        "format": "panel",
+        "guide": "branding/BRANDING.md",
+        "path": "branding/innerscape-512.png",
+        "revision": "4561c5ca8200d7a24d625ce9842541641fc85a24",
+        "blob": "f5699eaea3dc94fd8e21cb32bcf3d8e569309807"
+      },
+      "license": "MIT",
+      "aliases": [
+        "unstuck-coach",
+        "unstuck-coach-live",
+        "unstuck-coach-protocol"
+      ],
+      "companions": [
+        "unstuck-coach-live",
+        "unstuck-coach-protocol",
+        "simongonzalezdc/unstuck-coach"
+      ],
+      "links": [
+        {
+          "url": "https://unstuck.kyanitelabs.tech/",
+          "label": "Unstuck Coach web demo",
+          "label_es": "Demo web de Unstuck Coach"
+        }
+      ],
+      "shop": true,
+      "plugin": "innerscape",
+      "design": {
+        "repository": "KyaniteLabs/Innerscape",
+        "revision": "4561c5ca8200d7a24d625ce9842541641fc85a24",
+        "path": "docs/DESIGN-PREFLIGHT.md",
+        "blob": "c8aed4b8b232c83a0e8b4c3dcd703dc034bf39a0"
+      },
+      "icon": "/static/brand/icons/innerscape-512.png"
+    },
+    {
+      "slug": "tradesflow",
+      "name": "Tradesflow",
+      "group": "personal",
+      "status": "preview",
+      "summary": "Explore equipment records and scheduling for field service teams.",
+      "summary_es": "Explora los registros de equipos y la planificación del servicio técnico.",
+      "example": "Follow an example service visit from equipment notes to a billing handoff.",
+      "example_es": "Sigue una visita de ejemplo desde las notas del equipo hasta la facturación.",
+      "repository": "simongonzalezdc/tradesflow",
+      "image": "/static/brand/portfolio/tradesflow.webp",
+      "icon": "/static/brand/icons/tradesflow-512.png",
+      "artwork": {
+        "local_blob": "ad28a4d3dc9bf6a71c2fd47e555e16dc0c15b617",
+        "icon_blob": "737484db24aef1182bb3bc9b457df2005d49619f",
+        "format": "panel"
+      },
+      "license": "MIT",
+      "site": "https://simongonzalezdc.github.io/tradesflow/",
+      "design": {
+        "repository": "simongonzalezdc/tradesflow",
+        "revision": "9f00257a03eb0aeebebe45c9798921fd94e7c14e",
+        "path": "docs/index.html",
+        "blob": "1645b6604c3ac8aa4c28b74430a30860a68eec3a"
+      }
+    },
+    {
+      "slug": "healthadvocate",
+      "name": "HealthAdvocate",
+      "group": "personal",
+      "status": "preview",
+      "summary": "Explore local software for organizing patient questions.",
+      "summary_es": "Explora herramientas locales para organizar las preguntas de pacientes.",
+      "example": "Use fictional examples when evaluating the prototype. Seek medical guidance from a qualified professional.",
+      "example_es": "Usa ejemplos ficticios para evaluar el prototipo. Consulta a un profesional de salud para recibir orientación médica.",
+      "repository": "simongonzalezdc/healthadvocate",
+      "image": "/static/brand/portfolio/healthadvocate.webp",
+      "icon": "/static/brand/icons/healthadvocate-512.png",
+      "artwork": {
+        "local_blob": "d421762b19bd4d4255dd2a997248e589e438db58",
+        "icon_blob": "f6f65141f1a48b9f51632ad65987c202917734ba",
+        "format": "panel"
+      },
+      "license": "MIT",
+      "design": {
+        "repository": "simongonzalezdc/healthadvocate",
+        "revision": "54a42f008437de759a5244d378c942f0f29cc088",
+        "path": "docs/DESIGN-SYSTEM.md",
+        "blob": "cf672f3bf398107d5e03f1e1f26e455527627ab3"
+      }
+    },
+    {
+      "slug": "grocery-flywheel",
+      "name": "Grocery Flywheel",
+      "group": "personal",
+      "status": "preview",
+      "summary": "Track household pantry runway, dietary restrictions and next-cart restocks locally.",
+      "summary_es": "Controla localmente la duración de tu despensa, restricciones alimentarias y la próxima compra.",
+      "example": "Generate a local replenishment dashboard from sample household state. Cart drafts always require human approval and never place orders.",
+      "example_es": "Genera un panel local de reposición a partir de un inventario de ejemplo. Los borradores de compra siempre requieren aprobación humana y nunca hacen pedidos.",
+      "repository": "simongonzalezdc/grocery-flywheel",
+      "image": "/static/brand/portfolio/grocery-flywheel.webp",
+      "icon": "/static/brand/icons/grocery-flywheel-512.png",
+      "artwork": {
+        "local_blob": "d84e3e8cf4dc8e20369f084e991639ebdbb941fb",
+        "icon_blob": "f4e1fc29599ac9d36ec5b92cf6fd091635d05172",
+        "guide": "docs/DESIGN-SYSTEM.md",
+        "format": "panel"
+      },
+      "license": "MIT",
+      "design": {
+        "repository": "simongonzalezdc/grocery-flywheel",
+        "revision": "ceb09921508da75951ec7a19c242c8a645c8e6f8",
+        "path": "docs/DESIGN-SYSTEM.md",
+        "blob": "f79e5c280ba82a36627aeba094a083780287082c"
+      }
+    },
+    {
+      "slug": "ledgerhand",
+      "name": "Ledgerhand",
+      "group": "research",
+      "status": "study",
+      "summary": "Explore a prototype for issuing and checking digital receipts on Solana.",
+      "summary_es": "Explora un prototipo para emitir y comprobar recibos digitales en Solana.",
+      "example": "Follow a sample receipt from issue to verification in the contest project. This is a demonstration.",
+      "example_es": "Sigue un recibo de ejemplo desde su emisión hasta la verificación en el proyecto del concurso. Es una demostración.",
+      "repository": "KyaniteLabs/ledgerhand",
+      "license": "Apache-2.0"
+    },
+    {
+      "slug": "delegation-bench",
+      "name": "Delegation Bench",
+      "group": "research",
+      "status": "study",
+      "summary": "Measure which tasks a local model can complete without intervention.",
+      "summary_es": "Mide qué tareas puede completar un modelo local sin intervención.",
+      "example": "Read the task definitions before comparing scores. Results apply to the tested model, tools and conditions.",
+      "example_es": "Lee las definiciones de las tareas antes de comparar las puntuaciones. Los resultados corresponden al modelo, las herramientas y las condiciones probadas.",
+      "repository": "KyaniteLabs/delegation-bench",
+      "license": "MIT",
+      "article": "the-delegation-card"
+    },
+    {
+      "slug": "stack-bench",
+      "name": "stack-bench",
+      "group": "research",
+      "status": "study",
+      "summary": "Benchmark local inference with measured input sizes.",
+      "summary_es": "Evalúa la inferencia local con tamaños de entrada medidos.",
+      "example": "Compare runs with the same model, context and server settings. Keep prompt processing and generation rates separate.",
+      "example_es": "Compara pruebas con el mismo modelo, contexto y configuración. Distingue la velocidad de lectura de la de generación.",
+      "repository": "KyaniteLabs/stack-bench",
+      "license": "MIT"
+    },
+    {
+      "slug": "qwen38-27b-strix-halo",
+      "name": "Qwen 3.8 27B on Strix Halo",
+      "group": "research",
+      "status": "study",
+      "summary": "Inspect long-context tests and inference settings on a specific AMD system.",
+      "summary_es": "Consulta pruebas de contexto largo y ajustes de inferencia en un sistema AMD concreto.",
+      "example": "Trace a result back to its run logs before applying those settings to a different machine.",
+      "example_es": "Consulta los registros de la prueba antes de aplicar esos ajustes en otro equipo.",
+      "repository": "KyaniteLabs/qwen38-27b-strix-halo",
+      "license": "MIT",
+      "article": "qwen-27b-strix-halo-complete"
+    },
+    {
+      "slug": "context-kit",
+      "name": "context-kit",
+      "group": "research",
+      "status": "study",
+      "summary": "Test how context management affects a local agent.",
+      "summary_es": "Prueba cómo afecta la gestión del contexto a un agente local.",
+      "example": "Compare the same task with different context budgets and inspect the information each run retained.",
+      "example_es": "Compara una tarea con distintos límites de contexto y revisa qué información conservó cada prueba.",
+      "repository": "KyaniteLabs/context-kit",
+      "license": "MIT",
+      "article": "qwen-27b-strix-halo-one-week-local"
+    },
+    {
+      "slug": "evo-x2-ec",
+      "name": "EVO-X2 controller notes",
+      "group": "research",
+      "status": "study",
+      "summary": "Read hardware observations about the GMKtec EVO-X2 embedded controller.",
+      "summary_es": "Consulta observaciones sobre el controlador integrado del GMKtec EVO-X2.",
+      "example": "Check hardware revisions before interpreting measurements. The register notes are specific to this device.",
+      "example_es": "Comprueba la revisión del equipo antes de interpretar las mediciones. Los registros corresponden a este dispositivo.",
+      "repository": "KyaniteLabs/evo-x2-ec",
+      "license": "MIT"
+    },
+    {
+      "slug": "persistent-1",
+      "name": "Persistent-1",
+      "group": "research",
+      "status": "study",
+      "summary": "Study how an agent carries a written identity across model changes.",
+      "summary_es": "Estudia cómo conserva un agente su identidad escrita al cambiar de modelo.",
+      "example": "Compare the research overview with the public journal. Entries are observations from a specific experiment.",
+      "example_es": "Compara el resumen de investigación con el diario público. Las entradas son observaciones de un experimento concreto.",
+      "repository": "KyaniteLabs/persistent-1",
+      "companions": [
+        "persistent-1-blog"
+      ],
+      "design": {
+        "repository": "KyaniteLabs/persistent-1",
+        "revision": "7e193210f591f855675fadc91b8e0e9773500c0e",
+        "path": "index.html",
+        "blob": "0e55502837132e2663d35772ed7d9972d0dfa091"
+      }
+    }
+  ],
+  "excluded": {
+    ".github": "Organization profile",
+    "kyanite-landing": "Website",
+    "innerscape-coach": "Empty repository",
+    "kyanite.sh": "Fork",
+    "hermes-agent-1": "Fork",
+    "rutile": "Publication hold"
+  },
+  "repository_ids": {
+    ".github": 1226023390,
+    "Achiote": 1214585947,
+    "DialectOS": 1188483104,
+    "Elixis": 1198565349,
+    "Epoch": 1226368355,
+    "Innerscape": 1229610134,
+    "SandRunes": 1491563460,
+    "ag4te": 1224133351,
+    "checkyourself": 1253158776,
+    "context-kit": 1335526520,
+    "delegation-bench": 1341524649,
+    "evo-x2-ec": 1335526549,
+    "fl4write": 1352886905,
+    "hermes-agent-1": 1446369362,
+    "homebrew-tap": 1509425252,
+    "innerscape-coach": 1449197656,
+    "kinocut": 1187652783,
+    "kinocut-site": 1296584363,
+    "kyanite-landing": 1252863122,
+    "kyanite.sh": 1420172496,
+    "ledgerhand": 1415796001,
+    "llm-3d-viz": 1325674853,
+    "openglaze": 1182979818,
+    "persistent-1": 1421412116,
+    "persistent-1-blog": 1390105390,
+    "qwen38-27b-strix-halo": 1335230767,
+    "rutile": 1297710409,
+    "s1ntr": 1452928069,
+    "selenite": 1452911055,
+    "stack-bench": 1351896232,
+    "tastecheck": 1260033686,
+    "unbl0ck": 1451008069,
+    "unstuck-coach-live": 1257979803,
+    "unstuck-coach-protocol": 1257980146
+  }
+}

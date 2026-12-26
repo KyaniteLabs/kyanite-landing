@@ -32,10 +32,13 @@ jobs:
           uv pip install --python .venv -r requirements.txt pytest==9.1.1 ruff==0.17.2
 
       - name: Lint for correctness errors
-        run: .venv/bin/ruff check --isolated --select E9,F app.py agent_discovery.py tests
+        run: .venv/bin/ruff check --isolated --select E9,F app.py agent_discovery.py scripts tests
 
       - name: Compile shipped modules
-        run: .venv/bin/python -m compileall -q app.py agent_discovery.py
+        run: .venv/bin/python -m compileall -q app.py agent_discovery.py scripts
+
+      - name: Validate curated portfolio catalog
+        run: .venv/bin/python scripts/check_portfolio.py
 
       - name: Run all tests
         run: .venv/bin/python -m pytest tests -q --tb=short
@@ -48,7 +51,7 @@ jobs:
           pid=$!
           trap 'kill $pid' EXIT
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:3002/ && break; sleep 1; done
-          for path in / /es/ /llms.txt; do
+          for path in / /es/ /projects /projects/sandrunes /llms.txt; do
             code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:3002$path")
             echo "$path $code"
             test "$code" = 200

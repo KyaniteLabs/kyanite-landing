@@ -81,10 +81,10 @@ class ResearchConsolidationTests(unittest.TestCase):
         blocks = re.findall(r'<script type="application/ld\+json">\s*(.*?)\s*</script>', body, re.S)
         self.assertEqual(json.loads(blocks[0])["@graph"][0]["author"]["@type"], "Person")
         projects = {p["name"]: p for p in PUBLIC_PROJECTS}
-        self.assertEqual(projects["DialectOS"]["url"], "https://github.com/KyaniteLabs/DialectOS")
+        self.assertEqual(projects["DialectOS"]["repo"], "https://github.com/KyaniteLabs/DialectOS")
         self.assertEqual(projects["Kinocut"]["url"], "https://kinocut.dev")
-        self.assertIn("not an effectiveness guarantee", projects["tastecheck"]["description"])
-        self.assertIn("do not certify production safety", projects["checkyourself"]["description"])
+        self.assertIn("not an effectiveness guarantee", projects["TasteCheck"]["example"])
+        self.assertIn("do not certify production safety", projects["CheckYourself"]["example"])
 
 
 if __name__ == "__main__":

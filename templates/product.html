@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05070b">
   <title>{{ product.get('seo_title', product.name + ' — KyaniteLabs') }}</title>
   <meta name="description" content="{{ product.get('seo_description', product.tagline) }}">
   <meta name="keywords" content="{{ product.get('keywords', '') }}">
@@ -11,7 +13,11 @@
   <meta property="og:description" content="{{ product.get('seo_description', product.tagline) }}">
   <meta property="og:type" content="product">
   <meta property="og:url" content="https://kyanitelabs.tech/shop/{{ slug }}">
-  {% if product.get('image') %}<meta property="og:image" content="https://kyanitelabs.tech{{ product.image }}">{% endif %}
+  {% if product.get('image') %}<meta property="og:image" content="https://kyanitelabs.tech{{ product.image }}">{% else %}<meta property="og:image" content="https://kyanitelabs.tech/static/brand/kyanite-open-graph-generated-original-1200x630.png">{% endif %}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ product.get('seo_title', product.name) }}">
+  <meta name="twitter:description" content="{{ product.get('seo_description', product.tagline) }}">
+  <meta name="twitter:image" content="https://kyanitelabs.tech{{ product.image if product.get('image') else '/static/brand/kyanite-open-graph-generated-original-1200x630.png' }}">
   <meta property="product:price:amount" content="{{ product.price }}">
   <meta property="product:price:currency" content="USD">
   <link rel="canonical" href="https://kyanitelabs.tech/shop/{{ slug }}">
@@ -40,9 +46,9 @@
     "offers": {"@type": "Offer", "price": "{{ product.price }}", "priceCurrency": "USD"}
   }
   </script>
-  <link rel="stylesheet" href="/static/css/kyanite-system.css?v=20260601-structure-pass">
+  <link rel="stylesheet" href="/static/css/kyanite-system.css?v=portfolio-3">
   <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/posthog.js';document.body.appendChild(s);},0);},{once:true});</script>
-  <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/js/kyanite-nav.js?v=20260601-public-projects';document.body.appendChild(s);},0);},{once:true});</script>
+  <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/js/kyanite-nav.js?v=portfolio-2';document.body.appendChild(s);},0);},{once:true});</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -50,16 +56,12 @@
     <nav class="nav container" aria-label="Primary">
       <a class="brand-mark" href="/"><img src="/static/brand/kyanite-icon-voronoi-64x64.png" alt="" width="64" height="64" aria-hidden="true">KyaniteLabs</a>
       <div class="nav-links">
-        <a href="/#proof">Projects</a>
-        <a href="/implementation">Implementation</a>
-        <a href="/blog">Lab Notes</a>
-        <a href="/magnets">Free Resources</a>
-        <a class="active" href="/shop">Shop</a>
+        <a href="/projects">Projects</a>
+        <a href="/#plugins">Hermes plugins</a>
+        <a href="/blog">Lab notes</a>
         <a href="/about">About</a>
-        <a href="/#contact">Contact</a>
-        <a href="https://puenteworks.com">PuenteWorks</a>
-        <a class="nav-cta" href="/implementation/intake">Implementation Help</a>
         <a class="language-link" href="/es/shop/{{ slug }}" hreflang="es" lang="es">ES</a>
+        <a class="nav-cta" href="/implementation">Get setup help</a>
       </div>
     </nav>
   </header>

@@ -26,6 +26,7 @@ services:
     environment:
       ENABLE_SHOP_DB: '0'
       ADMIN_API_TOKEN: ${ADMIN_API_TOKEN:-}
+      FORM_SUBMISSION_LOG_PATH: ${FORM_SUBMISSION_LOG_PATH:-/app/revenue/kyanite-form-submissions.jsonl}
       NEWSLETTER_DB_PATH: ${NEWSLETTER_DB_PATH:-/app/revenue/kyanite-newsletter.sqlite3}
       NEWSLETTER_UNSUBSCRIBE_SECRET: ${NEWSLETTER_UNSUBSCRIBE_SECRET:-}
       NEWSLETTER_PUBLIC_BASE_URL: ${NEWSLETTER_PUBLIC_BASE_URL:-https://kyanitelabs.tech}

@@ -1,0 +1,55 @@
+{% extends "portfolio-base.html" %}
+{% set title = project.name ~ ' — KyaniteLabs' %}
+{% set description = project.description %}
+{% block head %}
+  <script type="application/ld+json">
+    {{ {'@context':'https://schema.org','@type':'SoftwareSourceCode','name':project.name,
+        'url':canonical_base + project.path, 'codeRepository':project.repo,
+        'description':description,'inLanguage':'es' if es else 'en'}|tojson }}
+  </script>
+{% endblock %}
+{% block content %}
+<article class="project-page{% if project.has_design %} themed{% endif %}" data-product="{{ project.slug }}">
+  <div class="container">
+  <a href="{{ prefix }}/projects">← {{ 'Todos los proyectos' if es else 'All projects' }}</a>
+  <div class="detail-layout">
+    <div>
+      <div class="work-tag">{{ project.tag }}{% if project.status != project.tag %} · {{ project.status }}{% endif %}</div>
+      <h1>{{ project.name }}</h1>
+      <p>{{ project.description }}</p>
+      <div class="lab-actions">
+        {% if project.url != project.repo %}
+          <a class="{% if project.has_design %}product-btn product-btn-primary{% else %}btn btn-primary{% endif %}" href="{{ project.url }}">{{ 'Abrir' if es else 'Open' }} {{ project.name }}</a>
+        {% endif %}
+        <a class="{% if project.has_design %}product-btn {{ 'product-btn-secondary' if project.url != project.repo else 'product-btn-primary' }}{% else %}btn {{ 'btn-secondary' if project.url != project.repo else 'btn-primary' }}{% endif %}" href="{{ project.repo }}">{{ 'Ver en GitHub' if es else 'View on GitHub' }}</a>
+      </div>
+    </div>
+    {% if project.image %}
+    <div class="product-art {{ project.art }}" data-product="{{ project.slug }}">
+      <img src="{{ project.image }}" alt="">
+    </div>
+    {% endif %}
+  </div>
+  <div class="project-info">
+    <div>
+      <h2>{{ 'Por dónde empezar' if es else 'Where to start' }}</h2>
+      <p>{{ project.example }}</p>
+      {% if project.plugin %}
+        <h3>Hermes Agent</h3>
+        <pre class="install-cmd"><code>hermes plugins install {{ project.plugin }}</code></pre>
+        <p><a href="{{ project.catalog }}">{{ 'Versión revisada en el catálogo' if es else 'Reviewed catalog version' }} ↗</a></p>
+      {% endif %}
+    </div>
+    <div class="resources">
+      {% if project.license %}<span>{{ 'Licencia' if es else 'License' }} · {{ project.license }}</span>{% endif %}
+      {% if project.release %}<a href="{{ project.repo }}/releases/tag/{{ project.release }}">{{ 'Versión' if es else 'Release' }} {{ project.release }} ↗</a>{% endif %}
+      {% if project.article %}<a href="{{ prefix }}/blog/{{ project.article }}">{{ 'Leer la nota de investigación' if es else 'Read the lab note' }} →</a>{% endif %}
+      {% for link in project.links %}<a href="{{ link.url }}">{{ link.label }} ↗</a>{% endfor %}
+      {% for repo in project.companions %}<a href="{{ repo }}">{{ repo.split('/')[-1] }} ↗</a>{% endfor %}
+      {% if project.shop %}<a href="{{ prefix }}/shop/tip/{{ project.slug }}">{{ 'Apoyar el proyecto' if es else 'Support this project' }} →</a>{% endif %}
+      <a href="{{ prefix }}/implementation/intake?project={{ project.slug }}">{{ 'Pedir ayuda técnica' if es else 'Ask for setup help' }} →</a>
+    </div>
+  </div>
+  </div>
+</article>
+{% endblock %}

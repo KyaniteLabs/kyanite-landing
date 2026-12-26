@@ -1,3 +1,61 @@
+/* Self-hosted OFL typography (see static/fonts/LICENSES.md) */
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("/static/fonts/ChakraPetch-500.woff") format("woff");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("/static/fonts/ChakraPetch-600.woff") format("woff");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Chakra Petch";
+  src: url("/static/fonts/ChakraPetch-700.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/static/fonts/SpaceGrotesk-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/static/fonts/PlusJakartaSans-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/static/fonts/PlusJakartaSans-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/static/fonts/JetBrainsMono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/static/fonts/JetBrainsMono-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --void: #05070b;
   --void-2: #070a10;
@@ -16,7 +74,7 @@
   --muted: #8297aa;
   --muted-2: #5d7082;
   --body-font: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --display-font: "Space Grotesk", system-ui, sans-serif;
+  --display-font: "Chakra Petch", system-ui, sans-serif;
   --mono-font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --step--2: clamp(0.72rem, 0.68rem + 0.18vw, 0.82rem);
   --step--1: clamp(0.84rem, 0.79rem + 0.22vw, 0.95rem);
@@ -250,7 +308,7 @@ h4,
   color: var(--text);
   font-family: var(--display-font);
   font-size: var(--step-0);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0;
   white-space: nowrap;
 }
@@ -321,8 +379,8 @@ h4,
 
 .menu-button {
   display: none;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: rgba(12, 28, 42, 0.84);
@@ -439,8 +497,8 @@ h3 {
 .hero h1 {
   max-width: min(740px, 100%);
   font-size: var(--step-6);
-  line-height: 0.9;
-  font-weight: 800;
+  line-height: 0.94;
+  font-weight: 700;
 }
 
 .brand-hero-word {
@@ -457,7 +515,7 @@ h3 {
   max-width: min(680px, 100%);
   font-size: var(--step-3);
   font-family: var(--display-font);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.05;
 }
 
@@ -675,7 +733,7 @@ section::before {
   color: var(--text);
   font-size: var(--step-5);
   line-height: 1.02;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .section-sub {
@@ -1880,7 +1938,7 @@ textarea:focus {
   --text: #f6fbff;
   --text-2: #c9d7e2;
   --muted: #8da0af;
-  --muted-2: #657887;
+  --muted-2: #a8b8c5;
   --cyan: #00ffe6;
   --cyan-2: #00ffe6;
   --amber: #ffd11a;
@@ -2021,26 +2079,32 @@ button,
 
 .nav-links .nav-cta::after,
 .btn::after {
+  content: none;
+  display: none;
+}
+
+a.btn[href^="http"]::after,
+a.btn[href^="mailto:"]::after {
   content: "↗";
   position: static;
   display: inline-grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   border-radius: 0;
   border: 1px solid currentColor;
   background: rgba(246, 251, 255, 0.08);
   clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 5px 100%, 0 calc(100% - 5px));
   font-family: var(--mono-font);
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   line-height: 1;
   opacity: 0.9;
   transform: translateX(0);
   transition: transform 0.36s var(--motion-curve);
 }
 
-.nav-links .nav-cta:hover::after,
-.btn:hover::after {
+a.btn[href^="http"]:hover::after,
+a.btn[href^="mailto:"]:hover::after {
   transform: translate(2px, -1px);
 }
 
@@ -2155,9 +2219,9 @@ button,
 
 .btn {
   min-height: 50px;
-  gap: 12px;
+  gap: 10px;
   border-radius: var(--radius-sm);
-  padding: 10px 12px 10px 20px;
+  padding: 12px 20px;
   clip-path: polygon(0 0, calc(100% - 13px) 0, 100% 13px, 100% 100%, 13px 100%, 0 calc(100% - 13px));
   transition:
     transform 0.34s var(--motion-curve),
@@ -2167,13 +2231,19 @@ button,
     color 0.34s var(--motion-curve);
 }
 
+a.btn[href^="http"],
+a.btn[href^="mailto:"] {
+  padding: 10px 12px 10px 20px;
+}
+
 .btn:active {
   transform: translateY(1px) scale(0.985);
 }
 
-.btn::after {
-  width: 30px;
-  height: 30px;
+a.btn[href^="http"]::after,
+a.btn[href^="mailto:"]::after {
+  width: 28px;
+  height: 28px;
   background-color: rgba(4, 7, 10, 0.12);
   background-size: 12px 12px, 12px 12px;
   background-position: center;
@@ -2181,7 +2251,8 @@ button,
   clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
 }
 
-.btn-secondary::after {
+a.btn-secondary[href^="http"]::after,
+a.btn-secondary[href^="mailto:"]::after {
   background-color: rgba(246, 251, 255, 0.08);
 }
 
@@ -2456,9 +2527,12 @@ section::before {
   gap: 10px;
 }
 
-.post-meta span,
 .proof-strip span {
   border-bottom: 1px solid rgba(0, 255, 230, 0.22);
+}
+
+.post-card {
+  align-content: start;
 }
 
 .page-hero {
@@ -3692,7 +3766,15 @@ body::after {
 
 .btn::after,
 .nav-links .nav-cta::after {
+  content: none;
+  display: none;
+  border-radius: 0;
+}
+
+a.btn[href^="http"]::after,
+a.btn[href^="mailto:"]::after {
   content: "↗";
+  display: inline-grid;
   border-radius: 0;
 }
 
@@ -4079,7 +4161,7 @@ body::after {
   min-height: 100%;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 959px) {
   .nav-links {
     display: none;
   }
@@ -4477,11 +4559,125 @@ body::after {
 
 /* Nav: labels stay on one line; switch to the menu button before the bar overflows. */
 .nav-links a { white-space: nowrap; }
-@media (min-width: 761px) {
-  .nav-links { gap: 2px; }
-  .nav-links a { padding: 8px 7px; }
+@media (min-width: 960px) {
+  .nav:not(.nav--compact) .nav-links { display: flex; gap: 6px; }
+  .nav:not(.nav--compact) .nav-links a { padding: 10px 14px; }
+  .nav:not(.nav--compact) .menu-button { display: none; }
 }
-@media (max-width: 1360px) and (min-width: 761px) {
-  .nav:has(.menu-button) .nav-links { display: none; }
+@media (max-width: 959px) {
+  .nav .nav-links { display: none; }
   .nav .menu-button { display: inline-grid; place-items: center; }
+}
+.nav.nav--compact .nav-links { display: none; }
+.nav.nav--compact .menu-button { display: inline-grid; place-items: center; }
+
+/* Footer legal links row: never smash Privacy and Terms together. */
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding-block: 16px 24px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--muted-2);
+  font-size: var(--step--1);
+}
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  margin-bottom: 0;
+  color: var(--text-2);
+}
+
+/* Article code, preformatted blocks, and data tables stay readable at 320px and 1280px. */
+.article {
+  min-width: 0;
+  width: 100%;
+}
+.article code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.article pre {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.article pre code {
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: pre;
+}
+.article table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 18px 0 24px;
+  font-size: var(--step--1);
+}
+.article th,
+.article td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+  vertical-align: top;
+}
+.article th {
+  border-bottom-color: var(--line);
+  color: var(--text);
+  font-family: var(--mono-font);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.article td {
+  color: var(--text-2);
+}
+
+/* Keep pre-rendered magnet newsletter status banners hidden until JS toggles them. */
+.form-panel > .status[data-role] {
+  display: none;
+}
+
+/* Data tables retain column relationships on narrow screens. */
+@media screen {
+  .table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table-scroll:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .article:has(.table-scroll) { min-width: 0; }
+}
+@media screen and (max-width: 640px) {
+  .magnet-table thead { display: none; }
+  .magnet-table,
+  .magnet-table tbody,
+  .magnet-table tr,
+  .magnet-table td {
+    display: block;
+    width: 100%;
+  }
+  .magnet-table tr {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .magnet-table td {
+    padding: 4px 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .magnet-table td:first-child {
+    font-size: 1.02rem;
+    margin-bottom: 4px;
+    white-space: normal;
+  }
+  .magnet-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-family: var(--mono-font);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
 }

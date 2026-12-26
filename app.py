@@ -340,6 +340,18 @@ def deliver_form_email(kind, msg, fallback_payload):
         print(f"[FORM_FALLBACK] {kind} recorded locally after SMTP error: {type(e).__name__}")
         return "local_log"
 
+
+def _safe_server_error(context, exc, *, cors=False):
+    ref = f"ERR-{secrets.token_hex(4).upper()}"
+    print(f"[{context} {ref}] {type(exc).__name__}: {str(exc)[:240]}")
+    payload = {
+        "error": "Something went wrong on our side. Please retry or email info@kyanitelabs.tech.",
+        "ref": ref,
+    }
+    if cors:
+        return cerafica_cors_response(payload, 500)
+    return jsonify(payload), 500
+
 PUBLIC_PAGE_CACHE = {}
 PUBLIC_CACHE_EXCLUDED_PREFIXES = ("/api/", "/webhook/", "/static/")
 
@@ -583,9 +595,11 @@ def newsletter_response_page(title, message, status=200):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05070b">
   <meta name="robots" content="noindex, nofollow">
   <title>{html_lib.escape(title)} | KyaniteLabs</title>
-  <link rel="stylesheet" href="/static/css/kyanite-system.css">
+  <link rel="stylesheet" href="/static/css/kyanite-system.css?v=portfolio-3">
 </head>
 <body>
   <main class="page-hero">
@@ -602,275 +616,85 @@ def newsletter_response_page(title, message, status=200):
 </html>"""
     return Response(html, status=status, mimetype="text/html")
 
-HERMES_PLUGINS = [
-    {"name": "Kinocut", "slug": "kinocut", "tag": "Video",
-     "line": "Local video editing for your agent: trim, caption, reformat and check quality with FFmpeg.",
-     "repo": "https://github.com/KyaniteLabs/kinocut"},
-    {"name": "Epoch", "slug": "epoch", "tag": "Estimates",
-     "line": "Calibrated time estimates on the Kanban board. Each finished run feeds the next estimate.",
-     "repo": "https://github.com/KyaniteLabs/Epoch"},
-    {"name": "UNBL0CK", "slug": "unbl0ck", "tag": "Attention",
-     "line": "One queue of everything blocked on you: agent prompts, blocked cards and chats that ask you something.",
-     "repo": "https://github.com/KyaniteLabs/unbl0ck"},
-    {"name": "AG4TE", "slug": "ag4te", "tag": "Git history",
-     "line": "Read a repo's git history as strata in Hermes Desktop: eras, hotspots, people, agents and bots.",
-     "repo": "https://github.com/KyaniteLabs/ag4te"},
-    {"name": "Selenite", "slug": "selenite", "tag": "Friction",
-     "line": "Takes friction off the person: flags steps, waits and checks that don't earn their cost to you.",
-     "repo": "https://github.com/KyaniteLabs/selenite"},
-    {"name": "Innerscape", "slug": "innerscape", "tag": "Check-ins",
-     "line": "Gentle check-ins, journaling and an unstuck coach. Nothing is saved until you approve the exact text.",
-     "repo": "https://github.com/KyaniteLabs/Innerscape"},
-    {"name": "Iolite", "slug": "iolite", "tag": "Model choice",
-     "line": "Pick the cheapest LLM that is smart enough, from a bundled 621-model catalog that works offline.",
-     "repo": "https://github.com/KyaniteLabs/llm-3d-viz"},
-]
-for _plugin in HERMES_PLUGINS:
-    _plugin["icon"] = f"/static/brand/plugins/{_plugin['slug']}-192.webp"
-    _plugin["catalog"] = (
-        "https://github.com/NousResearch/hermes-agent/blob/main/plugin-catalog/"
-        f"{_plugin['slug']}.yaml"
-    )
+# A repository can be a product, an alias, an installer, or a companion.
+# Only product records create directory entries. No live GitHub calls on requests.
+with open(os.path.join(BASE_DIR, "templates", "portfolio.json"), encoding="utf-8") as source:
+    PORTFOLIO = json.load(source)["projects"]
 
-
-PUBLIC_PROJECTS = [
-    {
-        "name": "Sandrune",
-        "url": "https://github.com/KyaniteLabs/sandrune",
-        "repo": "https://github.com/KyaniteLabs/sandrune",
-        "description": "Apple Silicon Linux LLM inference: Vulkan llama.cpp tuned for Mesa Honeykrisp with 1-bit Q1_0 popcount kernels, MoE batching, and zero-bounce 16 GB loading (15.53 vs 6.03 tok/s on M1 Pro Bonsai-27B). MIT.",
-        "tag": "Apple Silicon LLM",
-        "tile_code": "SR",
-        "language": "C++ / GLSL",
-        "updated": "2026-12-10",
-        "image": "/static/brand/projects/sandrune-promo-hero.webp",
-        "proof_role": "Proves local 27B 1-bit decoding and fast MoE/dense prefill on Apple Silicon Linux using stock Mesa 26.3.1, plus an opt-in 13-file AGX 0x6f cooperative-matrix patch.",
-    },
-    {
-        "name": "Kinocut",
-        "url": "https://kinocut.dev",
-        "repo": "https://github.com/KyaniteLabs/kinocut",
-        "description": "Guardrailed video editing for AI agents: MCP server, kino CLI, Video Receipts, and Hyperframes.",
-        "tag": "Media MCP",
-        "tile_code": "KC",
-        "language": "Python",
-        "updated": "2026-09-01",
-        "image": "/static/brand/projects/kyanite-project-kinocut-1672x941.webp",
-        "proof_role": "The flagship proof that agents can operate timelines, effects, and repeatable media pipelines.",
-    },
-    {
-        "name": "tastecheck",
-        "url": "https://kyanitelabs.github.io/tastecheck/",
-        "repo": "https://github.com/KyaniteLabs/tastecheck",
-        "description": "Design review skills and recorded evidence for typography, color, spacing, accessibility, interface states, and frontend ship decisions. Judgments are scoped assessments, not an effectiveness guarantee.",
-        "tag": "Frontend Craft",
-        "tile_code": "TC",
-        "language": "Markdown",
-        "updated": "2026-09-04",
-        "proof_role": "The public landing page shows the review workflow and example systems; release evidence and effectiveness are separate claims.",
-    },
-    {
-        "name": "Epoch",
-        "url": "https://kyanitelabs.github.io/Epoch/",
-        "repo": "https://github.com/KyaniteLabs/Epoch",
-        "description": "Time estimation MCP server for PERT, COCOMO II, Monte Carlo, sprint forecasting, token-to-time mapping, cost estimation, and schedule risk tools.",
-        "tag": "Estimation MCP",
-        "tile_code": "EP",
-        "language": "TypeScript",
-        "updated": "2026-09-02",
-        "image": "/static/brand/projects/kyanite-project-epoch-1672x941.webp",
-        "proof_role": "Turns planning uncertainty into agent-callable forecasting tools.",
-    },
-    {
-        "name": "checkyourself",
-        "url": "https://kyanitelabs.github.io/checkyourself/",
-        "repo": "https://github.com/KyaniteLabs/checkyourself",
-        "description": "Local completion-evidence review for AI-built apps: read-only audits, verifier challenges, bounded scores, guided fixes, learning plans, CLI, and MCP. Scores do not certify production safety.",
-        "tag": "Readiness Audit",
-        "tile_code": "CY",
-        "language": "Python",
-        "updated": "2026-09-04",
-        "image": "/static/brand/projects/kyanite-project-checkyourself-1672x941.webp",
-        "proof_role": "Makes quality, security, and launch risk inspectable before an AI-built app ships.",
-    },
-    {
-        "name": "DialectOS",
-        "url": "https://github.com/KyaniteLabs/DialectOS",
-        "description": "Spanish dialect localization MCP server and CLI across 25 regional variants with register control, structure preservation, and QA gates.",
-        "tag": "Localization MCP",
-        "tile_code": "DX",
-        "language": "TypeScript",
-        "updated": "2026-09-04",
-        "image": "/static/brand/projects/kyanite-project-dialectos-1672x941.webp",
-        "proof_role": "Makes Spanish launch quality inspectable instead of treating localization as generic translation.",
-    },
-    {
-        "name": "liminal",
-        "url": "https://github.com/KyaniteLabs/liminal",
-        "description": "AI creative coding studio for p5.js, GLSL, Three.js, music, video, and model-agnostic generative art workflows.",
-        "tag": "Creative Coding",
-        "tile_code": "LM",
-        "language": "TypeScript",
-        "updated": "2026-09-01",
-        "image": "/static/brand/projects/kyanite-project-liminal-1672x941.webp",
-        "proof_role": "Shows Kyanite can build creative tools where agents touch code, shaders, media, and taste.",
-    },
-    {
-        "name": "liminal-sites",
-        "url": "https://github.com/KyaniteLabs/liminal-sites",
-        "description": "Site surfaces and public faces for the Liminal / Sinter stack, focused on shipping Liminal product sites.",
-        "tag": "Living Websites",
-        "tile_code": "LS",
-        "language": "TypeScript",
-        "updated": "2026-09-02",
-        "image": "/static/brand/projects/kyanite-project-liminal-sites-1672x941.webp",
-        "proof_role": "Proves the website itself can evolve through constrained, inspectable design systems.",
-    },
-    {
-        "name": "Elixis",
-        "url": "https://github.com/KyaniteLabs/Elixis",
-        "description": "Local-first pattern synthesis engine for identity, brand voice, design systems, naming research, and lens-specific outputs.",
-        "tag": "Pattern Synthesis",
-        "tile_code": "EX",
-        "language": "Python",
-        "updated": "2026-09-02",
-        "image": "/static/brand/projects/kyanite-project-elixis-1672x941.webp",
-        "proof_role": "Turns fuzzy identity and naming work into source-backed synthesis.",
-    },
-    {
-        "name": "Innerscape",
-        "url": "https://github.com/KyaniteLabs/Innerscape",
-        "description": "Personal growth OS in TypeScript for journaling, emotional check-ins, habits, goals, tasks, sleep logs, decluttering, and self-awareness workflows.",
-        "tag": "Personal OS",
-        "tile_code": "IN",
-        "language": "TypeScript",
-        "updated": "2026-09-02",
-        "image": "/static/brand/projects/kyanite-project-innerscape-1672x941.webp",
-        "proof_role": "Shows the same build-and-implementation pattern applied to intimate, data-rich workflows.",
-    },
-    {
-        "name": "devarch-framework",
-        "url": "https://github.com/KyaniteLabs/devarch-framework",
-        "description": "Git repository archaeology framework for mining commit history, detecting signals, running 6 analysis vectors, and generating engineering reports.",
-        "tag": "Repo Intelligence",
-        "tile_code": "DF",
-        "language": "Python",
-        "updated": "2026-09-02",
-        "image": "/static/brand/projects/kyanite-project-devarch-framework-1672x941.webp",
-        "proof_role": "Shows Kyanite can turn development history into evidence, not vibes.",
-    },
-    {
-        "name": "Dev Learning Archaeologist",
-        "url": "https://github.com/simongonzalezdc/dev-learning-archaeologist",
-        "description": "Forensic git-history learning diagnostic for AI-assisted developers that turns commit history into evidence-backed study plans and HTML reports.",
-        "tag": "Learning Diagnostics",
-        "tile_code": "DA",
-        "language": "JavaScript",
-        "updated": "2026-09-02",
-        "image": "/static/brand/projects/kyanite-project-dev-learning-archaeologist-1672x941.webp",
-        "proof_role": "Turns repo behavior into a readable diagnostic artifact.",
-    },
-    {
-        "name": "achiote-food-memory-researcher",
-        "url": "https://github.com/simongonzalezdc/achiote-food-memory-researcher",
-        "description": "Folder-based AI food-memory researcher for investigating half-remembered family dishes from sound-alikes, smells, colors, and cultural memory.",
-        "tag": "Food Memory",
-        "tile_code": "AC",
-        "language": "Claude Project",
-        "updated": "2026-09-02",
-        "image": "/static/brand/projects/kyanite-project-achiote-food-memory-1672x941.webp",
-        "proof_role": "Extends Kyanite's evidence style into cultural memory and research assistants.",
-    },
-    {
-        "name": "unstuck-coach",
-        "url": "https://github.com/simongonzalezdc/unstuck-coach",
-        "description": "Executive-function accessibility coach that turns a messy stuck point into one humane next move.",
-        "tag": "Executive Function",
-        "tile_code": "UC",
-        "language": "CSS",
-        "updated": "2026-09-01",
-        "image": "/static/brand/projects/kyanite-project-unstuck-coach-1672x941.webp",
-        "proof_role": "Applies agentic tooling to accessibility, pacing, and human next-step design.",
-    },
-    {
-        "name": "tradesflow",
-        "url": "https://github.com/simongonzalezdc/tradesflow",
-        "description": "Portfolio prototype for asset-heavy field-service operators: equipment records, service notes, deficiencies, scheduling, and billing handoffs.",
-        "tag": "Field Operations",
-        "tile_code": "TF",
-        "language": "TypeScript",
-        "updated": "2026-09-01",
-        "image": "/static/brand/projects/kyanite-project-tradesflow-1672x941.webp",
-        "proof_role": "Shows implementation thinking for real-world operators with assets, visits, and billing handoffs.",
-    },
-    {
-        "name": "healthadvocate",
-        "url": "https://github.com/simongonzalezdc/healthadvocate",
-        "description": "FastAPI health advocacy web app for patient tooling, local LLM exploration, and medical NLP workflows.",
-        "tag": "Health Advocacy",
-        "tile_code": "HA",
-        "language": "Python",
-        "updated": "2026-09-02",
-        "image": "/static/brand/projects/kyanite-project-healthadvocate-1672x941.webp",
-        "proof_role": "Explores private, local-first health tooling without treating care context as generic chat.",
-    },
-    {
-        "name": "openglaze",
-        "url": "https://github.com/KyaniteLabs/openglaze",
-        "description": "Free open-source ceramic glaze calculator, UMF analyzer, CTE estimator, recipe manager, and studio tool for potters and ceramic artists.",
-        "tag": "Domain Software",
-        "tile_code": "OG",
-        "language": "Python",
-        "updated": "2026-09-02",
-        "image": "/static/brand/projects/kyanite-project-openglaze-1672x941.webp",
-        "proof_role": "Proves Kyanite can ship useful software outside the generic AI-tool bubble.",
-    },
-]
-
-SHOP_SKIP_URLS = {
-    "https://github.com/KyaniteLabs/liminal",
-    "https://github.com/KyaniteLabs/liminal-sites",
+PROJECT_GROUPS = {
+    "local": ("Local AI", "IA local"),
+    "creative": ("Creative tools", "Creación"),
+    "dev": ("Development", "Desarrollo"),
+    "agents": ("Agents", "Agentes"),
+    "personal": ("Everyday tools", "Uso cotidiano"),
+    "research": ("Research", "Investigación"),
 }
-SHOP_SITE_URLS = {
-    "tastecheck": "https://kyanitelabs.github.io/tastecheck/",
-    "epoch": "https://kyanitelabs.github.io/Epoch/",
-    "checkyourself": "https://kyanitelabs.github.io/checkyourself/",
-    "elixis": "https://kyanitelabs.github.io/Elixis/",
-    "openglaze": "https://kyanitelabs.github.io/openglaze/",
-    "unstuck-coach": "https://unstuck.kyanitelabs.tech/",
+PROJECT_STATUS = {
+    "tool": ("Tool", "Herramienta"),
+    "preview": ("Preview", "Vista previa"),
+    "study": ("Research", "Investigación"),
 }
 SPONSORS_URL = "https://github.com/sponsors/KyaniteLabs"
 
 
-def shop_tool_slug(name):
-    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", name.strip().lower())).strip("-")
+def project_index(records):
+    index = {}
+    for record in records:
+        for key in [record["slug"], *record.get("aliases", [])]:
+            if key.casefold() in index:
+                raise ValueError(f"Duplicate project identifier: {key}")
+            index[key.casefold()] = record["slug"]
+    return index
 
 
-def build_shop_tools():
-    tools = {}
-    for project in PUBLIC_PROJECTS:
-        if project["url"] in SHOP_SKIP_URLS:
-            continue
-        slug = shop_tool_slug(project["name"])
-        folded = re.sub(r"[^a-z0-9]+", "", project["name"].lower())
-        if folded.startswith("resonant") or "gift" in folded:
-            continue
-        if slug in tools:
-            raise RuntimeError(f"shop tool slug collision: {slug}")
-        tools[slug] = {
-            "slug": slug,
-            "name": project["name"],
-            "description": project["description"],
-            "category": project["tag"],
-            "url": SHOP_SITE_URLS.get(slug, project["url"]),
-            "repo": project.get("repo") or project["url"],
-            "image": project.get("image"),
-            "tile_code": project["tile_code"],
+PROJECT_KEYS = project_index(PORTFOLIO)
+
+
+def project_catalog(es=False):
+    projects = []
+    for item in PORTFOLIO:
+        repo = "https://github.com/" + item["repository"]
+        project = {
+            "slug": item["slug"], "name": item["name"], "group": item["group"],
+            "tag": PROJECT_GROUPS[item["group"]][es],
+            "status": PROJECT_STATUS[item["status"]][es], "kind": item["status"],
+            "description": item["summary_es" if es else "summary"],
+            "example": item["example_es" if es else "example"],
+            "repo": repo, "url": item.get("site", repo),
+            "path": ("/es" if es else "") + "/projects/" + item["slug"],
+            "companions": [
+                "https://github.com/" + (r if "/" in r else "KyaniteLabs/" + r)
+                for r in item.get("companions", [])
+            ],
+            "links": [
+                {"url": link["url"], "label": link["label_es" if es else "label"]}
+                for link in item.get("links", [])
+            ],
+            "art": item.get("artwork", {}).get("format"),
+            "has_design": "design" in item,
         }
-    return tools
+        for key in ("icon", "image", "article", "release", "license", "featured", "shop", "plugin"):
+            if key in item:
+                project[key] = item[key]
+        if "plugin" in project:
+            project["catalog"] = ("https://github.com/NousResearch/hermes-agent/blob/main/"
+                                  f"plugin-catalog/{item['plugin']}.yaml")
+        projects.append(project)
+    return projects
 
 
-SHOP_TOOLS = build_shop_tools()
+PUBLIC_PROJECTS = project_catalog()
+PUBLIC_PROJECTS_ES = project_catalog(True)
+HERMES_PLUGINS = [p for p in PUBLIC_PROJECTS if p.get("plugin")]
+
+
+def build_shop_tools(projects):
+    return {p["slug"]: {**p, "category": p["tag"]} for p in projects if p.get("shop")}
+
+
+SHOP_TOOLS = build_shop_tools(PUBLIC_PROJECTS)
+SHOP_TOOLS_ES = build_shop_tools(PUBLIC_PROJECTS_ES)
+
 
 BLOG_POSTS = [
     {
@@ -896,12 +720,13 @@ BLOG_POSTS = [
 <p>It runs on Asahi and Omarchy Linux over stock <code>Mesa 26.3.1</code> Honeykrisp Vulkan. No macOS, no Metal, no MLX, and no kernel or driver patches.</p>
 <p>On the exact same laptop, unmodified upstream <code>ggml-org/llama.cpp</code> (<code>03ab4fa</code>) runs the same 1-bit model (<a href="https://huggingface.co/prism-ml/Bonsai-27B-gguf" rel="noopener"><code>prism-ml/Bonsai-27B-gguf</code></a>, <code>Bonsai-27B-Q1_0.gguf</code>, 3.53 GiB) at <strong>6.03 tok/s</strong>. The custom Vulkan kernels in <a href="https://github.com/KyaniteLabs/sandrune/releases/tag/v0.4.0" rel="noopener"><strong>Sandrune v0.4.0</strong></a> (MIT) push decode to <strong>15.53 tok/s</strong> (<code>2.58x</code>). Sixteen-token prompt prefill jumps from <strong>5.65 to 33.27 tok/s</strong> (<code>5.89x</code>), and 512-token prefill climbs from <strong>24.95 to 50.52 tok/s</strong> (<code>2.02x</code>). Greedy 64-token output matches the FP32 dequant fallback bit for bit.</p>
 <p>The code is MIT-licensed at <a href="https://github.com/KyaniteLabs/sandrune" rel="noopener">github.com/KyaniteLabs/sandrune</a>. Below are the kernels that worked on Apple AGX hardware, the five ideas that lost to the stopwatch, and what is left for <code>v0.5</code>.</p>
-<p><img src="/static/brand/projects/sandrune-promo-hero.webp" alt="Sandrune 0.4 benchmark summary on Apple M1 Pro 16 GB Linux: 2.58x decode, 5.89x pp16, 3.43x MoE, 0 MiB page-cache bloat" width="1600" height="900" loading="lazy" style="width:100%;height:auto;border-radius:12px;margin:20px 0;"></p>
+<p><img src="/static/brand/projects/sandrune-promo-hero.webp" alt="Sandrune 0.4 benchmark summary on Apple M1 Pro 16 GB Linux: 2.58x decode, 5.89x pp16, 3.43x MoE, 0 MiB page-cache bloat" width="1600" height="900" decoding="sync" style="width:100%;height:auto;border-radius:12px;margin:20px 0;"></p>
 
 <h2>Why Apple Silicon on Linux Leaves Speed on the Table</h2>
 <p>Boot macOS on an M1 Pro and <code>llama.cpp</code> talks to Metal. You get Apple's hardware matrix instructions and tuned kernels right away. Install Asahi or Omarchy Linux on the same MacBook and your inference stack moves to Vulkan over Mesa's Honeykrisp driver.</p>
 <p>Run <code>vulkaninfo</code> on <code>linux-asahi 7.2.12</code> with stock <code>Mesa 26.3.1-arch1.3</code> (<code>Vulkan 1.4.363</code>). The bottlenecks show up right away:</p>
 <div style="overflow-x:auto;margin:20px 0;">
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th>Capability</th><th>Stock Asahi / Omarchy Linux (<code>Apple M1 Pro G13S C0</code>)</th><th>Practical Consequence</th></tr></thead>
 <tbody>
@@ -913,6 +738,7 @@ BLOG_POSTS = [
 <tr><td><code>VK_EXT_external_memory_host</code></td><td>Absent</td><td>Standard <code>mmap</code> / <code>read()</code> loads pin a second copy in Linux page cache</td></tr>
 </tbody>
 </table>
+</div>
 </div>
 <p>Look at that last row if you own a 16 GB MacBook. Without host-memory import, loading a 9 to 11 GiB GGUF file fills both the Linux page cache and the Vulkan GPU buffer. Half your RAM vanishes into a duplicate copy of the file before the first token arrives. Then zram or the OOM killer steps in.</p>
 <p>Sandrune attacks four problems on top of <code>llama.cpp</code>: 1-bit <code>Q1_0</code> popcount kernels, Honeykrisp dispatch cliffs and MoE batching, an optional 13-file Mesa <code>27.0-dev</code> patch for Apple's <code>0x6f</code> matrix units, and zero-bounce 16 GB UMA loading wrapped in an Omarchy-native Linux control plane.</p>
@@ -937,6 +763,7 @@ BLOG_POSTS = [
 <h3>Measured Results (<code>Apple MacBook Pro 14" M1 Pro</code>, <code>-r 3</code>)</h3>
 <p>Instrument: <code>llama-bench -m Bonsai-27B-Q1_0.gguf -ngl 99 -fa 1 -p 16,512 -n 64 -r 3</code> on <code>Apple M1 Pro (G13S C0)</code>, <code>15.3 GiB</code> UMA, <code>Linux 7.2.12-3-1-ARCH</code>, <code>Mesa 26.3.1-arch1.3</code>.</p>
 <div style="overflow-x:auto;margin:20px 0;">
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th>Workload</th><th>Upstream <code>llama.cpp</code> (<code>03ab4fa</code>)</th><th>Same Binary, Kernels Off (<code>--compare-stock</code>)</th><th>Sandrune <code>0.4</code> (<code>Mesa 26.3.1</code>)</th><th>Speedup vs Upstream</th></tr></thead>
 <tbody>
@@ -945,6 +772,7 @@ BLOG_POSTS = [
 <tr><td><code>Bonsai-27B-Q1_0</code> (<code>pp512</code>)</td><td><code>24.95 &plusmn; 0.02 t/s</code></td><td><code>24.95 &plusmn; 0.01 t/s</code></td><td><strong><code>50.52 &plusmn; 0.06 t/s</code></strong></td><td><strong><code>2.02x</code></strong></td></tr>
 </tbody>
 </table>
+</div>
 </div>
 <p>At the isolated <code>MUL_MAT</code> matvec level (<code>4096 x 1 x 14336</code>), default <code>B=8</code> runs in <strong><code>127.72 us</code></strong> (<code>919.5 GFLOPS</code>), <strong><code>5.22x</code></strong> faster than the <code>667.32 us</code> FP32 dequant baseline. Opt-in <code>GGML_VK_Q1_0_BITS=6</code> hits <code>120.43 us</code> (<code>5.54x</code>), and <code>B=4</code> hits <strong><code>116.14 us</code></strong> (<code>1.01 TFLOPS</code>, <strong><code>5.75x</code></strong>). Lowering <code>B</code> trades activation precision for extra matvec throughput, so benchmark KL-divergence on your target model before turning it down.</p>
 <p><strong>Why <code>--compare-stock</code> shows <code>4.10 t/s</code> while upstream shows <code>6.03 t/s</code>:</strong> <code>--compare-stock</code> turns off all Sandrune kernels and Honeykrisp dispatch tuning inside the same binary (<code>4.10 t/s</code>, or <code>4.64 t/s</code> with only <code>Q1_0</code> popcount off). Unmodified upstream <code>ggml-org/llama.cpp</code> (<code>03ab4fa</code>) runs its own scalar <code>Q1_0</code> Vulkan path at <code>6.03 &plusmn; 0.02 t/s</code>. Every headline speedup here compares against unmodified upstream <code>03ab4fa</code>.</p>
@@ -980,6 +808,7 @@ BLOG_POSTS = [
 <p>It also extends <code>agx_sg_mult = 4</code> and multi-subgroup tuning to more quantized matvec families: <strong><code>nvfp4</code> <code>+14.2%</code></strong> (<code>1,222.01 -&gt; 1,070.32 us</code>) and <strong><code>tq1_0</code> BitNet b1.58 <code>+13.5%</code></strong> (<code>888.69 -&gt; 783.20 us</code>). Meanwhile <strong><code>q6_K</code></strong> edges up <code>+1.5%</code> (<code>438.17 -&gt; 431.62 us</code>) to <strong><code>111.7 GB/s</code></strong>, or <code>66.3%</code> of my M1 Pro's <code>168.6 GB/s</code> bus.</p>
 <p>On <code>q4_K</code> MoE <code>MUL_MAT_ID</code>:</p>
 <div style="overflow-x:auto;margin:20px 0;">
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th>Shape (<code>n_mats</code>, <code>n</code>)</th><th>Workload</th><th>Baseline</th><th>Sandrune <code>0.4</code></th><th>Speedup / Throughput</th></tr></thead>
 <tbody>
@@ -989,6 +818,7 @@ BLOG_POSTS = [
 <tr><td><code>128 x 512</code></td><td>High-batch MoE prefill</td><td>n/a</td><td><strong><code>22.76 ms</code></strong></td><td><strong><code>566.1 GFLOPS</code></strong></td></tr>
 </tbody>
 </table>
+</div>
 </div>
 
 <h2>4. Driving Apple's <code>0x6f</code> Matrix Units (<code>--coopmat</code>, <code>+92.3%</code> Dense Prefill)</h2>
@@ -1003,6 +833,7 @@ BLOG_POSTS = [
 <pre><code>is_mma &amp;&amp; (s &lt; 2 || agx_is_equiv(I-&gt;src[s], I-&gt;src[0]) || agx_is_equiv(I-&gt;src[s], I-&gt;src[1]))</code></pre>
 <p>Here is what <code>0x6f</code> changes in the compiled <code>matmul_f16</code> shader on AGX (<code>VK_KHR_pipeline_executable_properties</code>):</p>
 <div style="overflow-x:auto;margin:20px 0;">
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th>Metric</th><th>Scalar Honeykrisp</th><th>Sandrune AGX <code>0x6f</code> (<code>--coopmat</code>)</th><th>Delta</th></tr></thead>
 <tbody>
@@ -1014,8 +845,10 @@ BLOG_POSTS = [
 </tbody>
 </table>
 </div>
+</div>
 <p>End-to-end dense prefill (<code>llama-bench -ngl 99 -fa 1 -p 512 -n 0 -r 3</code>, M1 Pro <code>Vulkan0</code>):</p>
 <div style="overflow-x:auto;margin:20px 0;">
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th>Model</th><th>Stock <code>Mesa 26.3.1</code></th><th>Sandrune <code>--coopmat</code> (<code>Mesa 27.0-dev</code>)</th><th>Speedup</th></tr></thead>
 <tbody>
@@ -1024,11 +857,12 @@ BLOG_POSTS = [
 </tbody>
 </table>
 </div>
+</div>
 <p>Isolated <code>MUL_MAT</code> (<code>4096 x 512 x 14336</code>) hits <strong><code>1.45 TFLOPS</code></strong> on <code>q8_0</code> (<code>+49.2%</code>) and <strong><code>1.41 TFLOPS</code></strong> on <code>q4_K</code> (<code>+48.0%</code>).</p>
 <p>One caveat: <code>--coopmat</code> does <strong>not</strong> speed up <code>Bonsai-27B-Q1_0</code>. Because <code>Q1_0</code> runs on integer <code>bitCount()</code> popcount shaders, <code>Bonsai-27B-Q1_0</code> with <code>--coopmat</code> measured <code>15.83 &plusmn; 0.30 t/s</code> <code>tg64</code>, within measurement noise of <code>15.53 &plusmn; 0.03 t/s</code> on stock <code>Mesa 26.3.1</code>. Skip the Mesa patch if you only want 1-bit decode.</p>
 
 <h2>5. Surviving 16 GB Unified Memory (Zero-Bounce UMA) and Omarchy UX</h2>
-<p><img src="/static/brand/projects/sandrune-promo-numbers.webp" alt="Sandrune 0.4 six verified M1 Pro receipts: 15.53 tok/s decode, 5.22x matvec, +92.3% coopmat prefill, 3.43x MoE, 0 MiB UMA bloat, 2.31x popcnt vs LUT4" width="1600" height="900" loading="lazy" style="width:100%;height:auto;border-radius:12px;margin:20px 0;"></p>
+<p><img src="/static/brand/projects/sandrune-promo-numbers.webp" alt="Sandrune 0.4 six verified M1 Pro receipts: 15.53 tok/s decode, 5.22x matvec, +92.3% coopmat prefill, 3.43x MoE, 0 MiB UMA bloat, 2.31x popcnt vs LUT4" width="1600" height="900" decoding="sync" style="width:100%;height:auto;border-radius:12px;margin:20px 0;"></p>
 <p>On a 16 GB Linux Mac, duplicate RAM hurts worse than a 5% slower shader. I measured page-cache residency with <code>mincore()</code> on <code>LFM3-Omni-2B-Q4_K_M.gguf</code> (<code>1,048.7 MiB</code>, <code>67,117</code> 16 KiB pages) right after loading into <code>Vulkan0</code>:</p>
 <ul>
 <li>Stock loader (<code>SANDRUNE_DISABLE_UMA_FADVISE=1</code>) left <strong><code>7,401</code> to <code>52,416</code> of <code>67,117</code> pages</strong> (<code>115.6</code> to <code>819.0 MiB</code>) sitting in Linux page cache next to the GPU buffer.</li>
@@ -1261,6 +1095,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <p>A 3-billion-parameter local model, asked to write raw ffmpeg commands, produced <strong>zero working commands out of twelve attempts</strong>. The same model, driving <a href="https://kinocut.dev">Kinocut</a>&rsquo;s typed surface instead, shipped <strong>4 of 12</strong> &mdash; at <em>lower</em> latency than a 35B MoE writing raw commands. At 2B the lift is +80%. At 27B it is +10%. At 35B, parity. The guardrail compensates exactly where the model cannot, and stops mattering where the model is already competent. That curve is the whole product argument, now with cells instead of adjectives.</p>
 <h2>The rig</h2>
 <p>Twelve representative edit tasks (trim, resize, audio extract to mp3 and wav, 2&times; speed, rotate, thumbnail, WebM, center crop, 1fps frame export, animated GIF, self-concat) on one deterministic fixture: testsrc2 + sine, 10 seconds, 1280&times;720, H.264 + AAC. Two arms per seat. <em>Alone</em>: the model writes a raw ffmpeg command &mdash; what an unguarded agent does. <em>+ Kinocut</em>: the model drives the <code>kino</code> CLI with its real help text in context, exactly as an MCP client sees the tool schema, and the deterministic engine builds and runs the actual ffmpeg. One verifier, blind to arm: the artifact must exist and pass every ffprobe check (duration, dimensions, codecs, streams, frame count). Commands execute argv-only &mdash; no shell &mdash; sandboxed, 240-second cap, temperature 0, fixed seed.</p>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th>local model</th><th>alone (raw ffmpeg)</th><th>+ Kinocut</th><th>latency, median</th></tr></thead>
 <tbody>
@@ -1270,6 +1105,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <tr><td>35B MoE</td><td>11 / 12</td><td>11 / 12 (parity)</td><td>18.3 s &rarr; 9.6 s</td></tr>
 </tbody>
 </table>
+</div>
 <p>Full tables, method, and the per-cell caveats live at <a href="https://kinocut.dev/bench">kinocut.dev/bench</a>.</p>
 <h2>The trim trap</h2>
 <p>Every seat&rsquo;s raw-arm &ldquo;canonical&rdquo; trim was the command an experienced human writes:</p>
@@ -1321,6 +1157,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <p>That line hands each layer its input tensor so the graph builder can record the dataflow. Without it, the draft graph reserved memory for layer inputs that were null &mdash; and the first null check aborted the server. One line of missing wiring; total speedup, zero.</p>
 <h2>The fix and the numbers</h2>
 <p>We ported the three upstream pieces into our fork (a 2-file diff, +18/&minus;8), built in an isolated directory, and ran the same paired measurement on each arm: same prompt, temperature 0 (deterministic, greedy output), three runs per arm, on the live box &mdash; quiet-box state: only the three product-floor residents loaded.</p>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th>arm</th><th>runs (tok/s)</th><th>median</th><th>vs baseline</th></tr></thead>
 <tbody>
@@ -1330,6 +1167,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <tr><td>DSpark F16, long-horizon (1,200 tok)</td><td>141.4</td><td><strong>141.4</strong></td><td><strong>+50.6%*</strong></td></tr>
 </tbody>
 </table>
+</div>
 <p>Acceptance (the share of drafted tokens the main model approves) ran 0.64&ndash;0.80 on short prose across the session&rsquo;s raw logs and climbed to <strong>0.89 on a sustained 1,200-token generation</strong> &mdash; the speedup grows with horizon as the draft warms into the text: 110.5 &rarr; 141.4 tok/s on the same arm. *Cross-horizon comparison, labeled: the no-draft arm was not run at 1,200 tokens &mdash; the +50.6% is the 1,200-token drafted run against the 93.9 no-draft <em>short</em> baseline.</p>
 <p>And the speedup is free: a 120-token greedy completion (one spot check, n=1) came out byte-identical with and without drafting, and a full GSM8K run (the standard grade-school-math benchmark; first 100 problems, strict final-answer grading, temperature 0) scored <strong>57.0% with the draft</strong> (57/100, zero errors) against a <strong>53.3% spec-off control</strong> (32/60, our separate control run) &mdash; unpaired arms, still statistically indistinguishable (two-proportion p&asymp;0.65), no degradation signal. The two code paths give identical bytes on the greedy check; where capped batch runs differ, they differ at the truncation margin. Speculative decoding here changes the clock, not the answers that matter.</p>
 <h2>The surprise: quantizing the draft makes it slower</h2>
@@ -1375,6 +1213,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <p>That "to spare" matters: this only fits because of a memory trick we checked (see below). The stock quant at ~22GB also fits, but with less headroom.</p>
 <h2>The scoreboard, every number paired, same problems, same machine</h2>
 <p>We never compare two numbers that came from different places. Both models ran the same fixed problem sets, back to back, on the same box:</p>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th>Test</th><th>Champion 27B</th><th>Ornith 35B</th><th>Read</th></tr></thead>
 <tbody>
@@ -1384,6 +1223,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <tr><td>Vision, same 6 real screenshots</td><td>6/6</td><td>5/6</td><td>Ornith misread an email address in a form (typo'd the domain)</td></tr>
 </tbody>
 </table>
+</div>
 <p>If you only remember one row: <strong>a 35B reasoning model now runs shoulder to shoulder with our daily driver on this class of hardware.</strong> Until paired measurements like this, that was a forum argument.</p>
 <h2>The three caveats</h2>
 <ol>
@@ -1500,6 +1340,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <p><strong>Implementation engineer:</strong> the engineer who executes a defined rollout. The scope exists, the contract is signed, your job is configuration, integration, data migration, and go-live. Deep in the last mile, narrower in scope than an FDE, and usually no sales pressure.</p>
 <p><strong>Customer engineer:</strong> the post-sale technical counterpart. Health checks, escalations, enablement, and a lot of "why is it slow this week." Closest to support of the four, with real engineering when escalations go deep. Google and several infrastructure companies use this name.</p>
 <h2>The table</h2>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th></th><th>Forward deployed</th><th>Solutions</th><th>Implementation</th><th>Customer</th></tr></thead>
 <tbody>
@@ -1511,6 +1352,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <tr><td>You will like it if you want...</td><td>Hard, messy, real problems</td><td>Variety and velocity</td><td>Finish lines</td><td>Long relationships</td></tr>
 </tbody>
 </table>
+</div>
 <h2>What does not change across all four</h2>
 <p>You translate between two languages: the customer's workflow and the product's machinery. That skill is identical in every variant. So is the need to write plainly for people who are not engineers. If you have that translation muscle from any deploy-it-in-the-real-world job, you can move between these titles. I spent twelve years doing this shape of work in enterprise learning systems, Workday, SuccessFactors, Cornerstone, for organizations of 8,000+ people. The title on my badge was never any of these four. The work was.</p>
 <h2>The three questions that decode any posting</h2>
@@ -1687,6 +1529,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <p>The number first: <strong>5/6</strong> on a six-prompt VQA battery after one git revert. Before the revert: 0/6, all <code>//////</code> to length. Same Qwen3.8-27B Q4_K_XL, same mmproj-F16, same <strong>$1,400</strong> GMKtec EVO-X2.</p>
 <p>We found a llama.cpp regression and fixed it with a revert. Commit <code>c7d8722</code> restored host-buffer use on HIP integrated GPUs. Prompts over ~2k tokens split across decode calls, produced NaN logits, and Qwen sampled <code>/</code> forever. Upstream: <a href="https://github.com/ggml-org/llama.cpp/issues/26209" rel="noopener">#26209</a> (reported on the same gfx1151 chip), <a href="https://github.com/ggml-org/llama.cpp/issues/23577" rel="noopener">#23577</a>.</p>
 <p>What we tested (n=6, thinking off):</p>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th>Prompt</th><th>Before</th><th>After</th><th>Time</th></tr></thead>
 <tbody>
@@ -1698,6 +1541,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <tr><td>Is this a gradient?</td><td>slashes</td><td>HIT Yes</td><td>0.7s</td></tr>
 </tbody>
 </table>
+</div>
 <p>Five hits were sub-second. All six after the revert stopped clean (<code>finish_reason=stop</code>). This is not &ldquo;vision works great.&rdquo; It is a six-prompt battery on this $1,400 box after a one-line revert. Text HumanEval on the same binary stayed 28/30.</p>
 <p>Raw: <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo/blob/main/results/vision-2026-08-19/vision-v5-after-fix.log" rel="noopener">vision-v5-after-fix.log</a> · <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo/blob/main/results/vision-2026-08-19/FIX-APPLIED.md" rel="noopener">FIX-APPLIED.md</a>.</p>
 """,
@@ -1776,6 +1620,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 
 <h2>What actually ran</h2>
 <p>One seed. One haystack class. Champion config: Qwen3.8-27B Q4_K_XL, K+V q4_0, 262,144-token window, on a $1,400 GMKtec EVO-X2. Depths are fractions of the <strong>server's</strong> token count. My generator said 262k. The server said 198,227. We label the instrument from the counter now.</p>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
   <thead><tr><th>Depth</th><th>Pre-revert (08-18)</th><th>Post-revert remap (08-19/20)</th></tr></thead>
   <tbody>
@@ -1787,6 +1632,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
     <tr><td>90%</td><td>sweep died</td><td>HIT, stop</td></tr>
   </tbody>
 </table>
+</div>
 <p><strong>6/6</strong> on the fixed build. n=1 per cell. Treat this as a map, not a measurement. I am not quoting the planted codes.</p>
 
 <h2>Then the box cut power (still true)</h2>
@@ -1824,6 +1670,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 
 <h2>The evidence stack</h2>
 <p>Three layers, each paired:</p>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
   <thead><tr><th>Layer</th><th>Design</th><th>Result</th></tr></thead>
   <tbody>
@@ -1832,6 +1679,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
     <tr><td>Retrieval boundary</td><td>Needle at 25% depth (where q8 historically retrieves)</td><td><strong>FOUND</strong>, clean stop &mdash; the dumb-zone boundary did not move</td></tr>
   </tbody>
 </table>
+</div>
 <p>The tripwire is the finish_reason anomaly counter we keep armed on every serving hour since the RDNA4 quantized-KV corruption report made the rounds. One trip fired all night &mdash; on the <em>q8</em> arm (a 40-token answer that never stopped; n=1, plausibly ordinary deep-context rambling, recorded not interpreted). The arm the rule actually gates on &mdash; q4 &mdash; ran clean.</p>
 
 <h2>The miss we caught in ourselves</h2>
@@ -1872,6 +1720,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <p>Fixes shipped before the rerun: uncapped arms now send an explicit million-token override; the output ceiling went from 6,000 to 12,000 tokens (the old ceiling killed uncapped answers mid-think — an output-cap confound on the very arm labeled uncapped); and every row now carries its full trace, so the next autopsy reads text instead of inferring from counts.</p>
 
 <h2>The verdict</h2>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
   <thead><tr><th>Thinking budget</th><th>Accuracy (n=50)</th><th>Median wall per problem</th></tr></thead>
   <tbody>
@@ -1880,6 +1729,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
     <tr><td>512 tokens</td><td>40%</td><td>49 s</td></tr>
   </tbody>
 </table>
+</div>
 <p>All three pairwise exact-McNemar tests are non-significant: p = 0.73 for uncapped-vs-512, with 0.63 and 1.0 on the remaining contrasts. On this benchmark, tonight, caps are statistically free.</p>
 <p>And protective. The uncapped arm's median completion hit the full 12,000-token ceiling, and on 26 of 50 problems the thinking never terminated at all — the model reasoned past the output cap and emitted no answer. Those score as wrong (no boxed answer = wrong, no exceptions). The cap doesn't only save time; it forces a conclusion the uncapped model sometimes cannot reach on its own.</p>
 <p>Both polarities, stated plainly: this is one benchmark (an Omni-MATH subset), one night, n=50 paired problems. A capped cell measures accuracy <em>under forced early termination</em> — the knee we observed sits at or above the model's true budget knee, so read it conservatively. And on the hardest band (difficulty &ge; 5.0), every cell scored a flat 16%: those problems are capability-bound, not budget-bound. A cap cannot take from you what the model never had.</p>
@@ -1956,6 +1806,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 
 <h2>Actual improvement numbers</h2>
 <p>Every verdict and wave plan got two independent adversarial passes from AI teammates — they caught a missing agentic soak and an unmeasured “why is Q2 slow”, both verified real. Wave 2 landed every rung in one evening. The vanilla-vs-waved table, live A/B through the real harness lane, identical tasks, fresh sessions:</p>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
   <thead><tr><th>Lane</th><th>Vanilla</th><th>Waved</th><th>Delta</th></tr></thead>
   <tbody>
@@ -1966,6 +1817,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
     <tr><td>THERMAL</td><td>97.5-97.8 °C peak</td><td>96.5 °C peak</td><td>~1-1.3 °C on a 105s probe; 100% fan by 82 °C; quiet idle</td></tr>
   </tbody>
 </table>
+</div>
 <p>And the meta-rule that keeps the stack from rotting — the wave-regression law: every wave landing re-verifies all earlier wins, not just its own tests.</p>
 
 <h2>What the record proves</h2>
@@ -2294,93 +2146,7 @@ LEGACY_BLOG_SLUGS = {
     "why-mcp-video-matters": "why-kinocut-matters",
 }
 
-PROJECT_COPY_ES = {
-    "Sandrune": {
-        "description": "Inferencia LLM local en Apple Silicon Linux: llama.cpp en Vulkan afinado para Mesa Honeykrisp con kernels popcount Q1_0 de 1 bit, batching MoE y carga sin duplicacion en 16 GB (15.53 vs 6.03 tok/s en M1 Pro Bonsai-27B). MIT.",
-        "tag": "LLM Apple Silicon",
-        "proof_role": "Demuestra decodificacion local de un modelo 27B en 1 bit y prefill rapido en Apple Silicon Linux con Mesa 26.3.1 estandar, mas un parche opt-in de 13 archivos para matrices cooperativas AGX 0x6f.",
-    },
-    "devarch-framework": {
-        "description": "Marco de arqueologia de repositorios para leer historial de commits, detectar señales, correr 6 vectores de analisis y generar reportes de ingenieria.",
-        "tag": "Inteligencia de repos",
-        "proof_role": "Muestra que Kyanite puede convertir historial de desarrollo en evidencia, no en intuicion.",
-    },
-    "Kinocut": {
-        "description": "Edicion de video con guardrails para agentes de IA: servidor MCP, CLI kino, Video Receipts e Hyperframes.",
-        "tag": "MCP de medios",
-        "proof_role": "La prueba principal de que los agentes pueden operar timelines, efectos y pipelines repetibles de medios.",
-    },
-    "Epoch": {
-        "description": "Servidor MCP de estimacion de tiempo para PERT, COCOMO II, Monte Carlo, pronosticos de sprint, mapeo token-tiempo, costos y riesgo de calendario.",
-        "tag": "MCP de estimacion",
-        "proof_role": "Convierte la incertidumbre de planificacion en herramientas de pronostico que un agente puede llamar.",
-    },
-    "checkyourself": {
-        "description": "Revision local de evidencia de finalizacion para apps creadas con IA: auditorias de solo lectura, desafios de verificacion, puntajes acotados, fixes guiados, planes de aprendizaje, CLI y MCP. Los puntajes no certifican seguridad en produccion.",
-        "tag": "Auditoria de readiness",
-        "proof_role": "Hace inspeccionables la calidad, seguridad y riesgo de lanzamiento antes de enviar una app creada con IA.",
-    },
-    "DialectOS": {
-        "description": "Servidor MCP y CLI de localizacion dialectal en español para 25 variantes regionales, con control de registro, preservacion de estructura y QA.",
-        "tag": "MCP de localizacion",
-        "proof_role": "Hace inspeccionable la calidad del español de lanzamiento en vez de tratar la localizacion como traduccion generica.",
-    },
-    "liminal": {
-        "description": "Estudio de creative coding con IA para p5.js, GLSL, Three.js, musica, video y flujos de arte generativo agnosticos al modelo.",
-        "tag": "Creative coding",
-        "proof_role": "Muestra que Kyanite puede crear herramientas creativas donde los agentes tocan codigo, shaders, medios y gusto.",
-    },
-    "liminal-sites": {
-        "description": "Motor de evolucion de websites vivos para direcciones de diseño con IA, runtime skins, memoria de gusto, previews y planes de patch en repo.",
-        "tag": "Websites vivos",
-        "proof_role": "Prueba que el sitio mismo puede evolucionar con sistemas de diseño restringidos e inspeccionables.",
-    },
-    "Elixis": {
-        "description": "Motor local-first de sintesis de patrones para identidad, voz de marca, sistemas de diseño, investigacion de nombres y salidas por lente.",
-        "tag": "Sintesis de patrones",
-        "proof_role": "Convierte trabajo borroso de identidad y nombres en sintesis respaldada por fuentes.",
-    },
-    "Innerscape": {
-        "description": "Sistema operativo personal en TypeScript para journaling, check-ins emocionales, habitos, metas, tareas, sueño, orden y autoconciencia.",
-        "tag": "OS personal",
-        "proof_role": "Aplica el mismo patron de construccion e implementacion a flujos intimos y ricos en datos.",
-    },
-    "openglaze": {
-        "description": "Calculadora open source gratuita para esmaltes ceramicos, analisis UMF, estimacion CTE, recetas y trabajo de estudio para ceramistas.",
-        "tag": "Software de dominio",
-        "proof_role": "Prueba que Kyanite puede crear software util fuera de la burbuja generica de herramientas de IA.",
-    },
-    "Dev Learning Archaeologist": {
-        "description": "Diagnostico forense de aprendizaje a partir del historial git para desarrolladores asistidos por IA, con planes de estudio y reportes HTML.",
-        "tag": "Diagnosticos de aprendizaje",
-        "proof_role": "Convierte comportamiento de repositorio en un artefacto diagnostico legible.",
-    },
-    "achiote-food-memory-researcher": {
-        "description": "Investigador de memoria culinaria basado en carpetas para reconstruir platos familiares medio recordados desde sonidos, olores, colores y memoria cultural.",
-        "tag": "Memoria culinaria",
-        "proof_role": "Extiende el estilo de evidencia de Kyanite hacia memoria cultural y asistentes de investigacion.",
-    },
-    "unstuck-coach": {
-        "description": "Coach de accesibilidad para funcion ejecutiva que convierte un bloqueo confuso en un siguiente paso humano y posible.",
-        "tag": "Funcion ejecutiva",
-        "proof_role": "Aplica herramientas agenticas a accesibilidad, ritmo y diseño de siguientes pasos humanos.",
-    },
-    "tradesflow": {
-        "description": "Prototipo de portafolio para operadores de campo con activos pesados: equipos, notas de servicio, deficiencias, calendario y handoffs de cobro.",
-        "tag": "Operaciones de campo",
-        "proof_role": "Muestra pensamiento de implementacion para operadores reales con activos, visitas y handoffs de facturacion.",
-    },
-    "healthadvocate": {
-        "description": "App FastAPI de apoyo a pacientes para tooling de salud, exploracion local con LLM y flujos de NLP medico.",
-        "tag": "Apoyo de salud",
-        "proof_role": "Explora tooling privado y local-first de salud sin tratar el contexto de cuidado como chat generico.",
-    },
-}
 
-PUBLIC_PROJECTS_ES = [
-    {**project, **PROJECT_COPY_ES.get(project["name"], {})}
-    for project in PUBLIC_PROJECTS
-]
 
 BLOG_COPY_ES = {
     "sandrune-apple-silicon-linux": {
@@ -2399,11 +2165,12 @@ BLOG_COPY_ES = {
 <p>Un modelo de 27 mil millones de parámetros ya decodifica a <strong>15.53 tokens por segundo</strong> en mi MacBook Pro M1 Pro de 16 GB (2021) con Linux.</p>
 <p>Corre en Asahi y Omarchy Linux sobre <code>Mesa 26.3.1</code> estándar con Vulkan Honeykrisp. Sin macOS, sin Metal, sin MLX y sin parches al kernel ni al driver.</p>
 <p>En la misma laptop, <code>ggml-org/llama.cpp</code> upstream sin modificar (<code>03ab4fa</code>) ejecuta el mismo modelo en 1 bit (<a href="https://huggingface.co/prism-ml/Bonsai-27B-gguf" rel="noopener"><code>prism-ml/Bonsai-27B-gguf</code></a>, <code>Bonsai-27B-Q1_0.gguf</code>, 3.53 GiB) a <strong>6.03 tok/s</strong>. Los kernels Vulkan de <a href="https://github.com/KyaniteLabs/sandrune/releases/tag/v0.4.0" rel="noopener"><strong>Sandrune v0.4.0</strong></a> (MIT) suben la decodificación a <strong>15.53 tok/s</strong> (<code>2.58x</code>), el prefill de 16 tokens de <strong>5.65 a 33.27 tok/s</strong> (<code>5.89x</code>) y el prefill de 512 tokens de <strong>24.95 a 50.52 tok/s</strong> (<code>2.02x</code>). La salida greedy de 64 tokens es idéntica bit a bit a la referencia FP32.</p>
-<p><img src="/static/brand/projects/sandrune-promo-hero.webp" alt="Resumen de benchmarks de Sandrune 0.4 en Apple M1 Pro 16 GB Linux" width="1600" height="900" loading="lazy" style="width:100%;height:auto;border-radius:12px;margin:20px 0;"></p>
+<p><img src="/static/brand/projects/sandrune-promo-hero.webp" alt="Resumen de benchmarks de Sandrune 0.4 en Apple M1 Pro 16 GB Linux" width="1600" height="900" decoding="sync" style="width:100%;height:auto;border-radius:12px;margin:20px 0;"></p>
 
 <h2>Resultados principales (Apple MacBook Pro 14" M1 Pro, <code>-r 3</code>)</h2>
 <p>Instrumento: <code>llama-bench -m Bonsai-27B-Q1_0.gguf -ngl 99 -fa 1 -p 16,512 -n 64 -r 3</code> sobre <code>Apple M1 Pro (G13S C0)</code>, <code>15.3 GiB</code> UMA, <code>Linux 7.2.12-3-1-ARCH</code> y <code>Mesa 26.3.1-arch1.3</code>:</p>
 <div style="overflow-x:auto;margin:20px 0;">
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th>Carga</th><th>Upstream <code>llama.cpp</code> (<code>03ab4fa</code>)</th><th>Mismo binario sin kernels (<code>--compare-stock</code>)</th><th>Sandrune <code>0.4</code> (<code>Mesa 26.3.1</code>)</th><th>Aceleración vs Upstream</th></tr></thead>
 <tbody>
@@ -2413,6 +2180,7 @@ BLOG_COPY_ES = {
 </tbody>
 </table>
 </div>
+</div>
 
 <h2>Qué corrige Sandrune en Apple Silicon Linux</h2>
 <ul>
@@ -2421,7 +2189,7 @@ BLOG_COPY_ES = {
 <li><strong>Parche opcional de 13 archivos para Mesa <code>27.0-dev</code> (<code>--coopmat</code>, <code>AGX 0x6f</code>):</strong> compilado en un prefijo de usuario separado sin tocar <code>/usr</code> (separación de empaquetado, no sandbox). Sube el prefill denso <code>pp512</code> (<code>-r 3</code>) en <strong><code>+92.3%</code></strong> en <code>embeddinggemma-2-Q8_0</code> (<code>1,416 -&gt; 2,723 t/s</code>) y <strong><code>+52.5%</code></strong> en <code>LFM3-Omni-2B-Q4_K_M</code> (<code>331 -&gt; 504 t/s</code>). Basado en trabajo previo de <a href="https://github.com/dougallj/applegpu" rel="noopener"><code>dougallj/applegpu</code></a>, <a href="https://github.com/netlinux-ai" rel="noopener"><code>netlinux-ai</code></a>, <a href="https://x.com/JoshuaSWarren" rel="noopener"><code>@JoshuaSWarren</code></a>, <a href="https://github.com/omacom/mesa" rel="noopener"><code>omacom/mesa</code></a> y Asahi/Mesa Honeykrisp.</li>
 <li><strong>Memoria unificada de 16 GB sin duplicación (<code>mincore()</code>):</strong> <code>posix_fadvise(POSIX_FADV_DONTNEED)</code> + <code>--load-mode dio</code> dejan <strong><code>0 / 67,117</code> páginas (<code>0.0 MiB</code>)</strong> retenidas en page cache frente a <code>115.6-819.0 MiB</code> en el cargador estándar. Incluye CLI <code>sandrune</code>, <code>sandrune-tui</code>, widget de Waybar, atajo de Hyprland y <code>PKGBUILD</code> para Omarchy/Arch.</li>
 </ul>
-<p><img src="/static/brand/projects/sandrune-promo-numbers.webp" alt="Seis resultados verificados de Sandrune 0.4 en MacBook Pro M1 Pro 16 GB Linux" width="1600" height="900" loading="lazy" style="width:100%;height:auto;border-radius:12px;margin:20px 0;"></p>
+<p><img src="/static/brand/projects/sandrune-promo-numbers.webp" alt="Seis resultados verificados de Sandrune 0.4 en MacBook Pro M1 Pro 16 GB Linux" width="1600" height="900" decoding="sync" style="width:100%;height:auto;border-radius:12px;margin:20px 0;"></p>
 
 <h2>Los cinco caminos que descarté</h2>
 <p>En silicio real, el <strong>LUT4</strong> en memoria threadgroup venció al dequant FP32 por <code>2.27x</code> (<code>294.51 us</code>), pero <code>bitCount()</code> puro lo superó por otros <strong><code>2.31x</code></strong> (<code>127.72 us</code>) por conflictos de bancos en SRAM. También descarté un kernel FP16 sign-select (<code>2.15x</code> más lento, eliminado), reemplacé <code>GGML_VK_PERF_LOGGER</code> por timestamps concurrentes <code>SANDRUNE_PROF=1</code> tras ver distorsión de barreras (<code>-22.4%</code> aparente vs <code>+2.3%</code> real), revertí <code>q4_K</code> <code>nr=2</code> (<code>-10.3%</code> de regresión por registros) y descarté dividir capas 70/30 entre GPU y CPU NEON (<code>6.70 t/s</code>).</p>
@@ -2454,6 +2222,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <p>Ese margen importa: esto solo cabe gracias a un truco de memoria que verificamos (ver abajo). La cuantización de fábrica de ~22GB también cabe, pero con menos holgura.</p>
 <h2>El marcador, cada número emparejado, mismos problemas, misma máquina</h2>
 <p>Nunca comparamos dos números que vienen de lugares distintos. Ambos modelos corrieron los mismos conjuntos fijos de problemas, uno tras otro, en la misma máquina:</p>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th>Prueba</th><th>Campeón 27B</th><th>Ornith 35B</th><th>Lectura</th></tr></thead>
 <tbody>
@@ -2463,6 +2232,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <tr><td>Visión, mismas 6 capturas reales</td><td>6/6</td><td>5/6</td><td>Ornith malleyó un correo en un formulario (dominio con error)</td></tr>
 </tbody>
 </table>
+</div>
 <p>Si solo recuerdas una fila: <strong>un modelo de razonamiento de 35B ya corre a la par de nuestro motor diario en esta clase de hardware.</strong> Hasta mediciones emparejadas como esta, eso era una discusión de foro.</p>
 <h2>Las tres advertencias</h2>
 <ol>
@@ -2509,6 +2279,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <p><strong>Implementation engineer:</strong> el ingeniero que ejecuta un rollout definido. El alcance existe, el contrato está firmado, tu trabajo es configuración, integración, migración de datos y go-live. Metido en la última milla, con alcance más angosto que un FDE, y normalmente sin presión de ventas.</p>
 <p><strong>Customer engineer:</strong> el par técnico después de la venta. Chequeos de salud, escalaciones, habilitación, y mucho "por qué está lento esta semana". Es el más cercano a soporte de los cuatro, con ingeniería real cuando las escalaciones van profundo. Google y varias empresas de infraestructura usan este nombre.</p>
 <h2>La tabla</h2>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th></th><th>Forward deployed</th><th>Solutions</th><th>Implementation</th><th>Customer</th></tr></thead>
 <tbody>
@@ -2520,6 +2291,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <tr><td>Te va a gustar si quieres...</td><td>Problemas duros y sucios, reales</td><td>Variedad y velocidad</td><td>Líneas de meta</td><td>Relaciones largas</td></tr>
 </tbody>
 </table>
+</div>
 <h2>Lo que no cambia entre los cuatro</h2>
 <p>Traduces entre dos idiomas: el flujo del cliente y la maquinaria del producto. Esa habilidad es idéntica en todas las variantes. Igual la necesidad de escribir claro para gente que no es ingeniera. Si tienes ese músculo de traducción de cualquier trabajo de instalar-en-el-mundo-real, puedes moverte entre estos títulos. Yo pasé doce años haciendo este tipo de trabajo en sistemas de aprendizaje empresariales, Workday, SuccessFactors, Cornerstone, para organizaciones de más de 8.000 personas. El título en mi credencial nunca fue ninguno de estos cuatro. El trabajo sí.</p>
 <h2>Las tres preguntas que decodifican cualquier vacante</h2>
@@ -2528,14 +2300,14 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <p><strong>Pregunta tres: dónde está el pager?</strong> Sigue la rotación de guardia. Te dice la verdad del rol más rápido que cualquier descripción de puesto.</p>
 <h2>Cómo probar que puedes hacerlo, sea cual sea el título</h2>
 <p>Toda variante de este trabajo pregunta lo mismo en palabras distintas: muéstrame que hiciste que algo real funcionara en un lugar hostil. El artefacto más fuerte que puedes cargar es un eval con tu nombre. El mío es público: <a href="https://github.com/KyaniteLabs/delegation-bench" rel="noopener">delegation-bench</a>, 495 trials, pisos certificados, certificación walk-away, celda de sabotaje. Ha abierto más puertas que cualquier título en mi resume. Empieza aquí: <a href="/es/blog/what-does-a-forward-deployed-engineer-do">qué hace realmente un forward deployed engineer</a> y <a href="/es/blog/how-i-became-a-forward-deployed-engineer">cómo llegué a serlo sin título de software</a>.</p>
-<p><small>Parte de la serie FDE. Necesitas este tipo de trabajo en tu entorno? <a href="/es/implementation/intake">Intake de implementacion</a>. Condiciones y logs crudos de cada número citado: <a href="https://github.com/KyaniteLabs/delegation-bench" rel="noopener">github.com/KyaniteLabs/delegation-bench</a>.</small></p>
+<p><small>Parte de la serie FDE. Necesitas este tipo de trabajo en tu entorno? <a href="/es/implementation/intake">Intake de implementación</a>. Condiciones y logs crudos de cada número citado: <a href="https://github.com/KyaniteLabs/delegation-bench" rel="noopener">github.com/KyaniteLabs/delegation-bench</a>.</small></p>
 """,
     },
 
     "what-does-a-forward-deployed-engineer-do": {
         "title": 'Qué hace realmente un forward deployed engineer',
         "category": 'Forward Deployed Engineering',
-        "primary_keyword": 'que hace un forward deployed engineer',
+        "primary_keyword": 'qué hace un forward deployed engineer',
         "seo_title": 'Qué Hace un Forward Deployed Engineer? (Demostrado en un Mini-PC de $1.400)',
         "meta_description": 'Un forward deployed engineer lleva la IA adonde tiene que funcionar y se queda a cargo de la última milla. El trabajo demostrado en un mini-PC de $1.400, con evals públicas y números crudos.',
         "excerpt": 'La respuesta directa y luego los recibos: todo el trabajo de un FDE sobre un mini-PC de $1.400, con evals públicas.',
@@ -2566,30 +2338,30 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <h2>Lo que el trabajo no es</h2>
 <p>No es trucos de prompt. No es un demo que funciona una vez en el escenario. Y no es data science: el FDE entrega sistemas, no notebooks. Si te gusta más la última milla que el laboratorio, este es tu trabajo. Si te gustan los problemas limpios, quédate cerca del modelo.</p>
 <p>Cada afirmación de este post tiene un log crudo o un repo público detrás. Ese es el estándar. Apúntalo a tu propia máquina y mira cómo se ven tus pisos.</p>
-<p><small>Siguiente en la serie: <a href="/es/blog/fde-title-decoder">el decodificador de títulos FDE</a> y <a href="/es/blog/evals-are-the-fde-skill">por qué las evals son la habilidad FDE que nadie lista</a>. Necesitas este tipo de trabajo en tu entorno? <a href="/es/implementation/intake">Intake de implementacion</a>. Condiciones de cada número: GMKtec EVO-X2 de $1.400, Qwen3.8-27B Q4_K_XL, llama.cpp, logs crudos en <a href="https://github.com/KyaniteLabs/delegation-bench" rel="noopener">delegation-bench</a> y <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo" rel="noopener">el repo del stack</a>.</small></p>
+<p><small>Siguiente en la serie: <a href="/es/blog/fde-title-decoder">el decodificador de títulos FDE</a> y <a href="/es/blog/evals-are-the-fde-skill">por qué las evals son la habilidad FDE que nadie lista</a>. Necesitas este tipo de trabajo en tu entorno? <a href="/es/implementation/intake">Intake de implementación</a>. Condiciones de cada número: GMKtec EVO-X2 de $1.400, Qwen3.8-27B Q4_K_XL, llama.cpp, logs crudos en <a href="https://github.com/KyaniteLabs/delegation-bench" rel="noopener">delegation-bench</a> y <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo" rel="noopener">el repo del stack</a>.</small></p>
 """,
     },
     "qwen-27b-strix-halo-complete": {
         "title": 'Qwen 3.8 27B en Strix Halo: la historia completa, medida',
         "category": 'LLM local / Serving',
-        "primary_keyword": 'Qwen 27B Strix Halo configuracion optima de serving llama.cpp',
+        "primary_keyword": 'Qwen 27B Strix Halo configuración óptima de serving llama.cpp',
         "seo_title": 'Qwen 3.8 27B en Strix Halo: la historia completa de serving, medida',
-        "meta_description": 'Arco cerrado: retrieval exacto en el techo de 262k, vision arreglada y validada upstream, spec verificado con paredes pareadas, trade de KV medido. $1.400, sin nube, logs crudos.',
-        "excerpt": 'Cada dial medido, cada numero publico: la configuracion optima congelada para un 27B en un mini-PC de $1.400.',
+        "meta_description": 'Arco cerrado: retrieval exacto en el techo de 262k, visión arreglada y validada upstream, spec verificado con paredes pareadas, trade de KV medido. $1.400, sin nube, logs crudos.',
+        "excerpt": 'Cada dial medido, cada número público: la configuración óptima congelada para un 27B en un mini-PC de $1.400.',
         "body": """
-<p><small>Por <a href="https://x.com/KyaniteLabs_" rel="noopener">Simon Gonzalez De Cruz</a> (el build en publico en <a href="https://x.com/KyaniteLabs_" rel="noopener">X @KyaniteLabs_</a>). Cierre del arco, 2026-08-21. Toda la historia, corregida en el registro.</small></p>
-<p>Nos hicimos una pregunta simple: &iquest;puede un mini-PC de $1.400 servir un modelo 27B como los rigs grandes? Esta nota cierra el libro. Cada afirmacion de abajo tiene un log crudo detras, en el repo publico, con su metodologia.</p>
+<p><small>Por <a href="https://x.com/KyaniteLabs_" rel="noopener">Simon Gonzalez De Cruz</a> (el build en público en <a href="https://x.com/KyaniteLabs_" rel="noopener">X @KyaniteLabs_</a>). Cierre del arco, 2026-08-21. Toda la historia, corregida en el registro.</small></p>
+<p>Nos hicimos una pregunta simple: &iquest;puede un mini-PC de $1.400 servir un modelo 27B como los rigs grandes? Esta nota cierra el libro. Cada afirmación de abajo tiene un log crudo detras, en el repo público, con su metodologia.</p>
 <h2>El rig</h2>
 <p>AMD Strix Halo, 64 GB de memoria compartida, tooling abierto (llama.cpp), un modelo libre Apache-2.0. Sin nube, sin alquileres.</p>
 <h2>El techo</h2>
 <p>Retrieval exacto de agujas en cada profundidad probada, dos semillas, hasta <strong>261.130 de 262.144 tokens &mdash; el 99.6% de la ventana</strong>, el techo literal. Follow-ups en caliente sobre un documento cargado de 198k tokens: cita exacta en <strong>23.8s</strong>, si/no en <strong>10.0s</strong>, resumen de una linea en <strong>17.5s</strong>. El formato no importa: prosa o codigo, exacto en ambos casos; descrito en palabras, cada parte vuelve en orden. Crudo: <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo/blob/main/results/needle-format-2026-08-19/nativemax-results.log" rel="noopener">nativemax-results.log</a> &middot; <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo/blob/main/results/lcb-100-2026-08-20/quote-rerun-results.log" rel="noopener">quote-rerun-results.log</a>.</p>
 <h2>El bug que les debiamos</h2>
-<p>A mitad del arco, el contexto largo y la vision se rompieron en silencio en esta clase de GPU. Nuestra primera lectura culpo al modelo &mdash; mal. Lo rastreamos hasta un cambio upstream (<code>c7d8722</code>), lo cotejamos con el reporte upstream, lo arreglamos local y despues validamos el fix upstream en nuestro silicio: <strong>9/9 respuestas identicas, pareadas</strong>. La correccion esta en el repo, en el registro. La degeneracion era el instrumento, no el modelo. Crudo: <a href="https://github.com/ggml-org/llama.cpp/issues/26209" rel="noopener">issue 26209</a> &middot; <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo/tree/main/results/pr25863-validation-2026-08-21" rel="noopener">pr25863-validation</a>.</p>
-<h2>La configuracion congelada</h2>
-<p>Pesos Q4. KV cache liviano (<code>q4_0</code>) &mdash; despues de medir el trade: la opcion pesada compra hasta ~3 segundos en follow-ups (sub-segundo a 2.8s medido en la media ventana) por ~4 GB; nos quedamos con el espacio. Especulacion: la configuracion en servicio, verificada la mas rapida de cuatro con paredes pareadas (<strong>15.1s por respuesta de 200 palabras vs 17.8s sin ella</strong>). Contexto: los 262.144 completos. Thinking: apagado por defecto, los problemas dificiles piensan &mdash; medido en tres bandas de dificultad. Vision: funciona, 6/6 en screenshots reales de navegador. Crudo: <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo/blob/main/results/config-27b-2026-08-21/README.md" rel="noopener">config-27b-2026-08-21</a>.</p>
+<p>A mitad del arco, el contexto largo y la visión se rompieron en silencio en esta clase de GPU. Nuestra primera lectura culpó al modelo &mdash; mal. Lo rastreamos hasta un cambio upstream (<code>c7d8722</code>), lo cotejamos con el reporte upstream, lo arreglamos local y después validamos el fix upstream en nuestro silicio: <strong>9/9 respuestas identicas, pareadas</strong>. La correccion esta en el repo, en el registro. La degeneracion era el instrumento, no el modelo. Crudo: <a href="https://github.com/ggml-org/llama.cpp/issues/26209" rel="noopener">issue 26209</a> &middot; <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo/tree/main/results/pr25863-validation-2026-08-21" rel="noopener">pr25863-validation</a>.</p>
+<h2>La configuración congelada</h2>
+<p>Pesos Q4. KV cache liviano (<code>q4_0</code>) &mdash; después de medir el trade: la opción pesada compra hasta ~3 segundos en follow-ups (sub-segundo a 2.8s medido en la media ventana) por ~4 GB; nos quedamos con el espacio. Especulacion: la configuración en servicio, verificada la mas rapida de cuatro con paredes pareadas (<strong>15.1s por respuesta de 200 palabras vs 17.8s sin ella</strong>). Contexto: los 262.144 completos. Thinking: apagado por defecto, los problemas dificiles piensan &mdash; medido en tres bandas de dificultad. Vision: funciona, 6/6 en screenshots reales de navegador. Crudo: <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo/blob/main/results/config-27b-2026-08-21/README.md" rel="noopener">config-27b-2026-08-21</a>.</p>
 <h2>Que prueba esto</h2>
-<p>Una historia completa de serving &mdash; velocidad, memoria, calidad, modos de falla y el rastro del fix &mdash; medida en hardware que cualquiera puede comprar, con cada numero reproducible desde el repo. Ese es el estandar que quisimos fijar.</p>
-<p>El rig se queda en esta configuracion congelada. El proximo capitulo cuando lo abramos.</p>
+<p>Una historia completa de serving &mdash; velocidad, memoria, calidad, modos de falla y el rastro del fix &mdash; medida en hardware que cualquiera puede comprar, con cada número reproducible desde el repo. Ese es el estandar que quisimos fijar.</p>
+<p>El rig se queda en esta configuración congelada. El próximo capítulo cuando lo abramos.</p>
 <p><small>Condiciones: mini-PC GMKtec EVO-X2 de $1.400, Qwen3.8-27B Q4_K_XL, llama.cpp ROCm, ventana de 262.144 tokens, K+V q4_0, temperature 0. Cierre del arco. Una tabla con logs linkeados: <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo" rel="noopener">github.com/KyaniteLabs/qwen38-27b-strix-halo</a>.</small></p>
 """,
     },
@@ -2623,6 +2395,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <p>El número primero: <strong>5/6</strong> en una batería VQA de seis prompts después de un revert. Antes: 0/6, todo <code>//////</code> hasta length. Mismo Qwen3.8-27B Q4_K_XL, mismo mmproj-F16, mismo GMKtec EVO-X2 de <strong>$1.400</strong>.</p>
 <p>Encontramos una regresión de llama.cpp y la arreglamos con un revert. El commit <code>c7d8722</code> reactivó host buffers en GPUs integradas HIP. Prompts de más de ~2k tokens se partían entre decode calls, salían NaN logits, y Qwen muestreaba <code>/</code> para siempre. Upstream: <a href="https://github.com/ggml-org/llama.cpp/issues/26209" rel="noopener">#26209</a> (reportado en el mismo chip gfx1151), <a href="https://github.com/ggml-org/llama.cpp/issues/23577" rel="noopener">#23577</a>.</p>
 <p>Qué probamos (n=6, thinking off):</p>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
 <thead><tr><th>Prompt</th><th>Antes</th><th>Después</th><th>Tiempo</th></tr></thead>
 <tbody>
@@ -2634,8 +2407,9 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <tr><td>¿Esto es un degradado?</td><td>slashes</td><td>HIT Yes</td><td>0.7s</td></tr>
 </tbody>
 </table>
+</div>
 <p>Cinco hits fueron sub-segundo. Los seis después del revert pararon limpio (<code>finish_reason=stop</code>). Esto no es «la visión anda genial». Es una batería de seis prompts en esta caja de $1.400 después de un revert de una línea. HumanEval de texto en el mismo binario se quedó en 28/30.</p>
-<p>Crudo: <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo/blob/main/results/vision-2026-08-19/vision-v5-after-fix.log" rel="noopener">vision-v5-after-fix.log</a> · <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo/blob/main/results/vision-2026-08-19/FIX-APPLIED.md" rel="noopener">FIX-APPLIED.md</a>.</p>
+<p>Crudo: <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo/blob/main/results/vision-2026-08-19/vision-v5-after-fix.log" rel="noopener">visión-v5-after-fix.log</a> · <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo/blob/main/results/vision-2026-08-19/FIX-APPLIED.md" rel="noopener">FIX-APPLIED.md</a>.</p>
 """,
     },
     "lab-notes-humaneval-93": {
@@ -2673,7 +2447,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <h2>Lo que nos salió mal</h2>
 <p>Publicamos aritmética de KV que tardó tres pases (15 → 11.5 → 7.4 → 4.3GB). Culpé «el fork». El binario es llama.cpp de era upstream más un cherry-pick HIP chico. Tratamos un hit de código memorable como ventana de posición. Las celdas n=1 siguen siendo mapas, no leyes.</p>
 <p>Presupuestos de thinking en GSM8K hard filtrado: <code>think_med=241ch</code> en off/512/1024/2048/65536. Caps ≥512 no ataron en ese set. Crudo: <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo/blob/main/results/deep-context-2026-08-18/kneemap-gsm8k-hard.log" rel="noopener">kneemap-gsm8k-hard.log</a>.</p>
-<p>No publico un número de spec-decode en esta nota. El writeup existe; el log de brazos está vacío. Esa fila no sale hasta que el log tenga filas.</p>
+<p>No público un número de spec-decode en esta nota. El writeup existe; el log de brazos está vacío. Esa fila no sale hasta que el log tenga filas.</p>
 <p><small>Condiciones: mini-PC GMKtec EVO-X2 de $1.400, Qwen3.8-27B Q4_K_XL, llama.cpp ROCm, ventana 262.144, K+V q4_0, temperature 0. Noche 4. Un mapa con logs linkeados.</small></p>
 """,
     },
@@ -2696,6 +2470,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 
 <h2>Lo que de verdad corrió</h2>
 <p>Una semilla. Una clase de pila. Config campeón: Qwen3.8-27B Q4_K_XL, K+V q4_0, ventana de 262.144 tokens, en un GMKtec EVO-X2 de $1.400. Las profundidades son fracciones del conteo del <strong>server</strong>. El generador dijo 262k. El server dijo 198.227. El instrumento se etiqueta con el contador de la fuente.</p>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
   <thead><tr><th>Profundidad</th><th>Pre-revert (08-18)</th><th>Remap post-revert (08-19/20)</th></tr></thead>
   <tbody>
@@ -2707,6 +2482,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
     <tr><td>90%</td><td>el sweep se murió</td><td>HIT, stop</td></tr>
   </tbody>
 </table>
+</div>
 <p><strong>6/6</strong> en el build arreglado. n=1 por celda. Trátalo como mapa, no como medición. No cito los códigos plantados.</p>
 
 <h2>Después la caja cortó la corriente (sigue siendo verdad)</h2>
@@ -2740,6 +2516,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 
 <h2>La pila de evidencia</h2>
 <p>Tres capas, cada una pareada:</p>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
   <thead><tr><th>Capa</th><th>Diseño</th><th>Resultado</th></tr></thead>
   <tbody>
@@ -2748,6 +2525,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
     <tr><td>Frontera de retrieval</td><td>Aguja al 25% (donde q8 históricamente recupera)</td><td><strong>FOUND</strong>, stop limpio — la frontera de la zona tonta no se movió</td></tr>
   </tbody>
 </table>
+</div>
 <p>El tripwire es el contador de anomalías de finish_reason que dejamos armado en cada hora de serving desde que corrió el reporte de corrupción de KV cuantizado en RDNA4. Un trip disparó en toda la noche — en el brazo <em>q8</em> (una respuesta de 40 tokens que nunca paró; n=1, rambling de contexto profundo, anotado, no interpretado). El brazo que la regla de verdad gatea — q4 — salió limpio.</p>
 
 <h2>El miss que nos cachamos a nosotros</h2>
@@ -2783,6 +2561,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <p>Fixes antes del rerun: los brazos sin tope ahora mandan un override explícito de un millón de tokens; el techo de output subió de 6.000 a 12.000 tokens (el techo viejo mataba respuestas mid-think en el brazo que se llamaba uncapped — un confound de output-cap); y cada fila ahora carga su trace completo, para que la próxima autopsia lea texto en vez de inferir de conteos.</p>
 
 <h2>El veredicto</h2>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
   <thead><tr><th>Presupuesto de thinking</th><th>Accuracy (n=50)</th><th>Wall mediano por problema</th></tr></thead>
   <tbody>
@@ -2791,6 +2570,7 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
     <tr><td>512 tokens</td><td>40%</td><td>49 s</td></tr>
   </tbody>
 </table>
+</div>
 <p>Los tres McNemar exactos pairwise no son significativos: p = 0,73 para sin-tope-vs-512, con 0,63 y 1,0 en los otros contrastes. En este benchmark, esta noche, los caps son estadísticamente gratis.</p>
 <p>Y protectivos. La mediana de completion del brazo sin tope pegó el techo de 12.000 tokens, y en 26 de 50 problemas el thinking nunca terminó — el modelo razonó más allá del cap de output y no emitió respuesta. Esas cuentan mal (sin respuesta en caja = mal, sin excepciones). El cap no solo ahorra tiempo; fuerza una conclusión que el modelo sin tope a veces no puede alcanzar solo.</p>
 <p>Las dos polaridades, claro: esto es un benchmark (un subset de Omni-MATH), una noche, n=50 problemas pareados. Una celda capeada mide accuracy <em>bajo corte temprano forzado</em> — la rodilla que vimos queda en o por encima de la rodilla real del modelo, así que léela conservadora. Y en la banda más dura (difficulty &ge; 5.0), todas las celdas marcaron 16% plano: esos problemas están atados a capacidad, no a presupuesto. Un cap no te puede quitar lo que el modelo nunca tuvo.</p>
@@ -2807,21 +2587,21 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 """,
     },
     "qwen-27b-strix-halo-one-week-local": {
-        "title": "Un mini-PC, una noche y los numeros que discutian entre si: afinando Qwen3.8-27B en Strix Halo",
+        "title": "Un mini-PC, una noche y los números que discutían entre sí: afinando Qwen3.8-27B en Strix Halo",
         "category": "LLM local / Benchmarks",
         "primary_keyword": "Qwen 27B Strix Halo LLM local",
-        "seo_title": "Qwen 27B en Strix Halo: numeros honestos de tuning local",
-        "meta_description": "Afinar Qwen3.8-27B en un mini-PC Ryzen AI Max+ 395: de un stack que mentia a 4 tok/s a 59.7-64 chunks de contenido/s en frio (no tok/s), chat real 11-24 tok/s publicados primero, una reversion de quant y la saga del EC de ventiladores.",
-        "excerpt": "Una noche y una tarde de medicion afinando un modelo denso de 27B en un mini-PC Strix Halo: las bandas honestas, la reversion, la doctrina de crashes y la historia detectivesca del EC.",
+        "seo_title": "Qwen 27B en Strix Halo: números honestos de tuning local",
+        "meta_description": "Afinar Qwen3.8-27B en un mini-PC Ryzen AI Max+ 395: de un stack que mentia a 4 tok/s a 59.7-64 chunks de contenido/s en frío (no tok/s), chat real 11-24 tok/s publicados primero, una reversion de quant y la saga del EC de ventiladores.",
+        "excerpt": "Una noche y una tarde de medición afinando un modelo denso de 27B en un mini-PC Strix Halo: las bandas honestas, la reversión, la doctrina de crashes y la historia detectivesca del EC.",
         "body": """
 <p><small>Por Simon Gonzalez De Cruz, asistido por GLM-5.3.</small></p>
-<p>En poco mas de una noche y una tarde (2026-08-14/15), un operador en solitario con companeros agenticos llevo Qwen3.8-27B en un mini-PC GMKtec EVO-X2 (Ryzen AI Max+ 395, gfx1151, 91GB de LPDDR5X unificada) desde un stack que mentia a ~4 tok/s hasta 59.7-64 chunks de contenido/s en frio con 3x el contexto — nuestro bench conto chunks de contenido del stream, no tokens — y despues publico voluntariamente los numeros que lo hacen verse mas lento (el chat real es 11-24 tok/s), revirtio su propia configuracion mas rapida por un argumento de tiempo-por-tarea, recorto 36% los tokens de tarea con un estilo de pensamiento caveman, resolvio un misterio de control de ventiladores que termino en el codigo de tres meses atras del propio dueno, y convirtio dos crashes en pruebas permanentes.</p>
+<p>En poco mas de una noche y una tarde (2026-08-14/15), un operador en solitario con compañeros agénticos llevo Qwen3.8-27B en un mini-PC GMKtec EVO-X2 (Ryzen AI Max+ 395, gfx1151, 91GB de LPDDR5X unificada) desde un stack que mentia a ~4 tok/s hasta 59.7-64 chunks de contenido/s en frío con 3x el contexto — nuestro bench conto chunks de contenido del stream, no tokens — y después público voluntariamente los números que lo hacen verse mas lento (el chat real es 11-24 tok/s), revirtio su propia configuración mas rapida por un argumento de tiempo-por-tarea, recorto 36% los tokens de tarea con un estilo de pensamiento caveman, resolvio un misterio de control de ventiladores que termino en el codigo de tres meses atras del propio dueño, y convirtio dos crashes en pruebas permanentes.</p>
 <p><strong>El diferenciador nunca fue el tok/s. Fue la evidencia.</strong></p>
 
 <h2>Decia GPU, corria en CPU</h2>
-<p>El programa no empezo lento por una razon interesante. Empezo lento por una razon mentirosa. El binario de llama.cpp incluido con Unsloth reportaba offload completo a GPU mientras <code>--list-devices</code> no imprimia nada — el 27B avanzaba a ~4 tok/s en CPU diciendo lo contrario. Debajo, un segundo robo: alguien (perdido en la historia) habia fijado la iGPU en <code>power_dpm_force_performance_level=low</code> — 600 MHz bajo carga completa contra un boost de 2900 MHz, ~17W, estrangulando cada carril GPU de la maquina.</p>
-<p>Dos arreglos, aterrizados a lo largo de la primera noche: el build real de ROCm de la flota reemplazo al binario de offload falso, y — encontrado solo cuando la forense del crash saco despues el registro termico completo — el pin de <code>low</code> con meses de antiguedad se paso a <code>auto</code> y se persistio (01:43Z). De 4 → 10.5-11.1 tok/s (el techo de ancho de banda a ~178 GB/s), y luego el decodificacion especulativa MTP apilada hasta 21.4-22.2 con 95-100% de aceptacion de drafts — sin perdida por construccion, cada draft verificado contra el modelo completo. Un carril hermano recibio el arreglo del pin de rendimiento gratis: gemma4-12b paso de 5.6 → 24.9 tok/s sin tocar nada mas.</p>
-<p>El habito que define todo el programa empezo aqui: ningun numero se cree porque una herramienta lo imprimio. <code>gpu_busy_percent</code> en gfx1151 marca 100% incluso en reposo — no lo creas. Verifica por contenido, no por codigo de salida.</p>
+<p>El programa no empezó lento por una razón interesante. Empezó lento por una razón mentirosa. El binario de llama.cpp incluido con Unsloth reportaba offload completo a GPU mientras <code>--list-devices</code> no imprimia nada — el 27B avanzaba a ~4 tok/s en CPU diciendo lo contrario. Debajo, un segundo robo: alguien (perdido en la historia) habia fijado la iGPU en <code>power_dpm_force_performance_level=low</code> — 600 MHz bajo carga completa contra un boost de 2900 MHz, ~17W, estrangulando cada carril GPU de la maquina.</p>
+<p>Dos arreglos, aterrizados a lo largo de la primera noche: el build real de ROCm de la flota reemplazo al binario de offload falso, y — encontrado solo cuando la forense del crash saco después el registro termico completo — el pin de <code>low</code> con meses de antiguedad se paso a <code>auto</code> y se persistio (01:43Z). De 4 → 10.5-11.1 tok/s (el techo de ancho de banda a ~178 GB/s), y luego el decodificacion especulativa MTP apilada hasta 21.4-22.2 con 95-100% de aceptacion de drafts — sin perdida por construccion, cada draft verificado contra el modelo completo. Un carril hermano recibio el arreglo del pin de rendimiento gratis: gemma4-12b paso de 5.6 → 24.9 tok/s sin tocar nada mas.</p>
+<p>El hábito que define todo el programa empezó aqui: ningún número se cree porque una herramienta lo imprimió. <code>gpu_busy_percent</code> en gfx1151 marca 100% incluso en reposo — no lo creas. Verifica por contenido, no por codigo de salida.</p>
 
 <h2>39 segundos</h2>
 <p>A las 03:43:10 el operador lanzo <code>git clone --depth 1</code> mas una compilacion HIP de 14 jobs encima de un servidor 27B lanzado manualmente que seguia sirviendo, con la GPU sin tope por primera vez y el EC en modo performance. A las 03:43:49.3 el journal termino a mitad de escritura. Sin panic, sin OOM, sin MCE, sin fault de GPU, sin disparo termico — el disparo critico del OS es 110 °C y nunca se activo. pstore: vacio. Dos reboots murieron antes del OS; solo un drenaje de boton de 30 segundos y enfriamiento lo revivio.</p>
@@ -2829,64 +2609,66 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
 <p>Doctrina, escrita en el burn-in que fallo su predicado en 10 segundos (Tctl 91.4 °C bajo una sola corriente de generacion): la maquina queda descalificada para bloques GPU pesados nuevos — entrenamiento, extraccion de hidden states, compilaciones grandes mientras sirve. Compilar primero, servir segundo, nunca apilado. La redencion: servir en si esta bien — un soak agentico de 41 rondas posterior corrio 41/41 limpio cabalgando el borde de boost-throttle de 92 °C con recuperacion de 45 segundos. Un chasis, dos identidades: no es una workstation, pero es un sirviente legitimo.</p>
 
 <h2>Una noche, doce escalones</h2>
-<p>07:51Z, la mision nocturna abrio su escalera, L1-L12, con una regla: cada escalon medido en un puerto de prueba, promovido solo mediante rubrica, produccion verificada por contenido despues de cada cambio. Primer hallazgo: incluso el baseline estaba mal — los hechos de la mision decian 25.0 tok/s, el baseline auditado era 32.7 (el 25.0 era una era de configuracion manual vencida). El ledger honesto arranca en 32.7.</p>
-<p>Los escalones que sobrevivieron: profundidad de draft 6→9 (+70% en count-to-30, calidad 6/6 incluyendo un acertijo, precision de 4 palabras, codigo de palindromo funcional); contexto 32k → 64k → 96k a costo de velocidad literalmente cero (el KV GQA es ~2.1GB por 32k — el contexto es casi gratis en esta maquina; 128k sondeo bien pero rozando el margen a 6.1GB, reservado para el dia); ngram-mod apilado sobre MTP (costo cero cuando falla, transforma repeticiones: count-to-30 en caliente 89.6-93.2, reescritura de archivos del agente 96.8 vs 42.3 solo-mtp, +129%); profundidad re-barrida a 12 (59.4 en frio); y el dormido, n-min 24 — bajar el umbral de match de ngram para que dispare con historial mas corto: count-to-30 en caliente 148.0-157.6 chunks de contenido/s, +55% en una noche sobre salida estructurada repetida.</p>
-<p>Los escalones que no sobrevivieron tambien estan en el ledger, porque ese es el producto: barridos de p_min (no uniforme, shippeado como stanza solo-creativa), KV q8 solo-K (ahorra ~1GB, no vale la pena), threads 12 vs 16 (identico), el rebuild FA de rocWMMA (cancelado — el issue <a href="https://github.com/ggml-org/llama.cpp/issues/24437" rel="noopener">#24437</a> upstream muestra -41% de prefill en gfx1151, y el prefill es nuestro punto debil), un build Vulkan/RADV (mitad de throughput en esta maquina, decisivamente), <code>--cache-reuse</code> (un no-op verificado en este build). Cada flag de este servidor tiene hoy una razon medida para existir.</p>
-<p>Totales de la noche: 32.7 → 59.7 en frio / 157.6 en caliente (+82% / +382%), contexto 3x, margen GTT 8.2GB, todos los gates de calidad en verde. La investigacion lo ubico: MTP+ngram apilado es el patron publico conocido como mejor para Strix Halo. El ejemplo publico que encontramos fue un ejemplo publico sin nombre de Qwen3.6-27B citado en 56 tok/s (fuente no re-localizada), pero su unidad tampoco se verifico nunca, asi que los dos numeros no son comparables y no hacemos ninguna afirmacion de frontera. Nuestra banda en frio y la banda de decode en caliente salieron de la suite de bench del repo qwen38-27b-strix-halo. Esa suite conto los chunks de contenido del stream, los dividio por los segundos transcurridos e imprimio el resultado como tok/s. Si un chunk equivale a un token nunca se midio en ese servidor, y la salida cruda de la corrida nunca se localizo, asi que no lo podemos comprobar ahora. No estamos diciendo que la magnitud este mal — la etiqueta de unidad nunca se probo, asi que las bandas se leen en chunks de contenido/s, no como tasas de tokens.</p>
+<p>07:51Z, la misión nocturna abrio su escalera, L1-L12, con una regla: cada escalón medido en un puerto de prueba, promovido solo mediante rubrica, produccion verificada por contenido después de cada cambio. Primer hallazgo: incluso el baseline estaba mal — los hechos de la misión decian 25.0 tok/s, el baseline auditado era 32.7 (el 25.0 era una era de configuración manual vencida). El ledger honesto arranca en 32.7.</p>
+<p>Los escalones que sobrevivieron: profundidad de draft 6→9 (+70% en count-to-30, calidad 6/6 incluyendo un acertijo, precision de 4 palabras, codigo de palindromo funcional); contexto 32k → 64k → 96k a costo de velocidad literalmente cero (el KV GQA es ~2.1GB por 32k — el contexto es casi gratis en esta maquina; 128k sondeo bien pero rozando el margen a 6.1GB, reservado para el dia); ngram-mod apilado sobre MTP (costo cero cuando falla, transforma repeticiones: count-to-30 en caliente 89.6-93.2, reescritura de archivos del agente 96.8 vs 42.3 solo-mtp, +129%); profundidad re-barrida a 12 (59.4 en frío); y el dormido, n-min 24 — bajar el umbral de match de ngram para que dispare con historial mas corto: count-to-30 en caliente 148.0-157.6 chunks de contenido/s, +55% en una noche sobre salida estructurada repetida.</p>
+<p>Los escalones que no sobrevivieron tambien estan en el ledger, porque ese es el producto: barridos de p_min (no uniforme, shippeado como stanza solo-creativa), KV q8 solo-K (ahorra ~1GB, no vale la pena), threads 12 vs 16 (identico), el rebuild FA de rocWMMA (cancelado — el issue <a href="https://github.com/ggml-org/llama.cpp/issues/24437" rel="noopener">#24437</a> upstream muestra -41% de prefill en gfx1151, y el prefill es nuestro punto debil), un build Vulkan/RADV (mitad de throughput en esta maquina, decisivamente), <code>--cache-reuse</code> (un no-op verificado en este build). Cada flag de este servidor tiene hoy una razón medida para existir.</p>
+<p>Totales de la noche: 32.7 → 59.7 en frío / 157.6 en caliente (+82% / +382%), contexto 3x, margen GTT 8.2GB, todos los gates de calidad en verde. La investigacion lo ubico: MTP+ngram apilado es el patron público conocido como mejor para Strix Halo. El ejemplo público que encontramos fue un ejemplo público sin nombre de Qwen3.6-27B citado en 56 tok/s (fuente no re-localizada), pero su unidad tampoco se verifico nunca, asi que los dos números no son comparables y no hacemos ninguna afirmación de frontera. Nuestra banda en frío y la banda de decode en caliente salieron de la suite de bench del repo qwen38-27b-strix-halo. Esa suite conto los chunks de contenido del stream, los dividio por los segundos transcurridos e imprimió el resultado como tok/s. Si un chunk equivale a un token nunca se midio en ese servidor, y la salida cruda de la corrida nunca se localizo, asi que no lo podemos comprobar ahora. No estamos diciendo que la magnitud este mal — la etiqueta de unidad nunca se probo, asi que las bandas se leen en chunks de contenido/s, no como tasas de tokens.</p>
 
 <h2>El anti-cherry-pick</h2>
-<p>Luego el programa ataco su propio mejor numero. Las repeticiones en caliente de 148-163 son un artefacto de repeticion ngram: el drafter especulativo reconoce la propia repeticion del bench y la termina al por mayor. Es velocidad real sobre salida estructurada genuinamente repetida (el patron de eco de edicion de archivos del agente corre a 72-133 tok/s), y carece de sentido como afirmacion de chat. La conversacion real — prosa nueva, el trafico que realmente fluye por el agente residente — es 11-24 tok/s, codigo ~29-40, creativo largo ~11-13.</p>
-<p>La decision que define la marca: decirlo nosotros, primero, en la portada. Los numeros de uso real los declaramos nosotros, antes de que cualquier otro los declare por nosotros. Los numeros en caliente nunca aparecen sin la etiqueta de artefacto; la primera pantalla del README lleva el titular en frio, el caliente-con-etiqueta y la fila real 11-24 en una sola tabla. Las tablas de bench se generan desde salida real, nunca tipeadas a mano. La audiencia de este trabajo es alergica a los benchmarks de IA con cherry-picking; el diferenciador no es el tok/s, es la evidencia — la escalera completa, los resultados negativos y la historia del rollback en la siguiente seccion.</p>
+<p>Luego el programa atacó su propio mejor número. Las repeticiones en caliente de 148-163 son un artefacto de repetición ngram: el drafter especulativo reconoce la propia repetición del bench y la termina al por mayor. Es velocidad real sobre salida estructurada genuinamente repetida (el patron de eco de edicion de archivos del agente corre a 72-133 tok/s), y carece de sentido como afirmación de chat. La conversacion real — prosa nueva, el tráfico que realmente fluye por el agente residente — es 11-24 tok/s, codigo ~29-40, creativo largo ~11-13.</p>
+<p>La decisión que define la marca: decirlo nosotros, primero, en la portada. Los números de uso real los declaramos nosotros, antes de que cualquier otro los declare por nosotros. Los números en caliente nunca aparecen sin la etiqueta de artefacto; la primera pantalla del README lleva el titular en frío, el caliente-con-etiqueta y la fila real 11-24 en una sola tabla. Las tablas de bench se generan desde salida real, nunca tipeadas a mano. La audiencia de este trabajo es alergica a los benchmarks de IA con cherry-picking; el diferenciador no es el tok/s, es la evidencia — la escalera completa, los resultados negativos y la historia del rollback en la siguiente seccion.</p>
 
 <h2>Hasta donde se puede bajar</h2>
-<p>La pregunta de quant de Simon, respondida con una escalera. Q3_K_XL bajo el stack campeon completo gano cada eje medido a contexto 128k: 63.0 en frio (campeon Q4@96k: 59.7) y caliente 148.0-161.2, ambos en chunks de contenido/s, +33% de contexto, margen GTT 11.3GB vs 9.2GB, calidad 6/6. A las 19:11Z, Simon aprobo el swap con una palabra — “swap it” — y produccion paso a Q3@128k, verificando a 64.0 en frio, el mejor numero del programa. La misma ventana corrio la sonda de piso que el pidio: Q2_K_XL rechazado — 54.7 en frio, mas lento que ambos quants mas grandes (los kernels de dequant cuestan mas que el ahorro de ancho de banda de 2.6GB), pensamiento 30-40% mas verboso, codigo emitiendo contenido cero a un presupuesto de 500 tokens (recuperandose por completo a 1200). El gate paso formalmente, la premisa fallo materialmente. El carril de quant se declaro cerrado con Q3 como la rodilla.</p>
+<p>La pregunta de quant de Simon, respondida con una escalera. Q3_K_XL bajo el stack campeón completo ganó cada eje medido a contexto 128k: 63.0 en frío (campeón Q4@96k: 59.7) y caliente 148.0-161.2, ambos en chunks de contenido/s, +33% de contexto, margen GTT 11.3GB vs 9.2GB, calidad 6/6. A las 19:11Z, Simon aprobo el swap con una palabra — “swap it” — y produccion paso a Q3@128k, verificando a 64.0 en frío, el mejor número del programa. La misma ventana corrio la sonda de piso que el pidio: Q2_K_XL rechazado — 54.7 en frío, mas lento que ambos quants mas grandes (los kernels de dequant cuestan mas que el ahorro de ancho de banda de 2.6GB), pensamiento 30-40% mas verboso, codigo emitiendo contenido cero a un presupuesto de 500 tokens (recuperandose por completo a 1200). El gate paso formalmente, la premisa fallo materialmente. El carril de quant se declaro cerrado con Q3 como la rodilla.</p>
 <p>Se mantuvo cerrado veintiseis minutos de fama en tiempo real.</p>
 
 <h2>“Tokens mas rapidos != mejores si los tokens son mas tontos”</h2>
-<p>A las 19:30Z Simon aplico una lente para la que el ledger no tenia instrumento: “faster tokens != better if tokens are dumber”. La mision construyo uno — una bateria de tiempo-por-tarea, cinco tareas auto-calificadas, thinking activado, tiempo real mas tokens de finalizacion — y el veredicto invirtio el swap. El razonamiento de Q3 es ~2x mas verboso (tarea de codigo 705-994 tokens vs ~402-450 de Q4), ahogando su ventaja de decode de +5.5%: Q4 completa tareas correctas identicas 35-50% mas rapido (7.6-7.7s/tarea a ~170 tok vs 10.6-16.1s de Q3 a 238-302). A las 19:37Z el campeon fue restaurado: Q4@96k, verificado por contenido, escalera de quant cerrada por tiempo-por-tarea.</p>
-<p>Dos giros honestos mas en la misma entrada. Los revisores pares exigieron la medicion faltante: por que era lento Q2? La telemetria de aceptacion en trafico nuevo — Q4 0.345, Q3 0.492, Q2 0.478 — falso la hipotesis de colapso de aceptacion; la perdida de Q2 es costo de kernels de dequant, y la mayor aceptacion en quants mas bajos probablemente solo refleja razonamiento mas verboso y predecible. Y la metodologia cambio de forma permanente: tiempo-por-tarea y tokens-por-tarea-correcta son las metricas primarias ahora; el tok/s de decode es una sonda.</p>
+<p>A las 19:30Z Simon aplicó una lente para la que el ledger no tenía instrumento: “faster tokens != better if tokens are dumber”. La misión construyó uno — una batería de tiempo-por-tarea, cinco tareas auto-calificadas, thinking activado, tiempo real mas tokens de finalizacion — y el veredicto invirtio el swap. El razonamiento de Q3 es ~2x mas verboso (tarea de codigo 705-994 tokens vs ~402-450 de Q4), ahogando su ventaja de decode de +5.5%: Q4 completa tareas correctas identicas 35-50% mas rapido (7.6-7.7s/tarea a ~170 tok vs 10.6-16.1s de Q3 a 238-302). A las 19:37Z el campeón fue restaurado: Q4@96k, verificado por contenido, escalera de quant cerrada por tiempo-por-tarea.</p>
+<p>Dos giros honestos mas en la misma entrada. Los revisores pares exigieron la medicion faltante: por que era lento Q2? La telemetria de aceptacion en tráfico nuevo — Q4 0.345, Q3 0.492, Q2 0.478 — falso la hipotesis de colapso de aceptacion; la perdida de Q2 es costo de kernels de dequant, y la mayor aceptacion en quants mas bajos probablemente solo refleja razonamiento mas verboso y predecible. Y la metodologia cambio de forma permanente: tiempo-por-tarea y tokens-por-tarea-correcta son las metricas primarias ahora; el tok/s de decode es una sonda.</p>
 <p>La leccion de categoria, declarada para todos los que corren modelos locales: el tok/s de decode no es la latencia de tarea. Un caño mas rapido alimentando tokens mas numerosos y mas tontos pierde contra un caño mas lento alimentando tokens menos y mas finos. La tabla de benchmarks de nadie muestra esto. La nuestra ahora si.</p>
 
 <h2>“Dont like your method of shrinking”</h2>
-<p>El arreglo obvio para el razonamiento verboso es un tope de presupuesto. Simon lo vetoo en siete palabras: “dont like your method of shrinking”. El arreglo no obvio vino del estante de skills de la comunidad: caveman (<a href="https://github.com/JuliusBrussee/caveman" rel="noopener">JuliusBrussee/caveman</a> — origen; fragmentos breves, accion sobre explicacion) y ponytail (<a href="https://github.com/DietrichGebert/ponytail" rel="noopener">DietrichGebert/ponytail</a> — origen; dev senior vago, primer escalon que aguanta) — fusionados en una capa THINK-STYLE de system-prompt que dirige como razona el modelo, nunca cuanto se le permite razonar. El ethos, en una linea: el mejor razonamiento es el que nunca se penso.</p>
-<p>Medido sobre el campeon Q4, bateria de 5 tareas: 117/132/143 tok/tarea a 5.8/6.2/6.8s en tres corridas, 15/15 correctas — contra una banda baseline de 8 corridas de 151-313 tok y 8.6-15.0s. Aproximadamente -36% tokens, -33% tiempo de tarea, cero perdida de calidad. La fusion es la ganadora (caveman solo 154tok/7.8s y ponytail solo 187tok/11.6s quedan dentro de la banda). Dirigir el estilo le gana a los topes de presupuesto: mismo ahorro de tokens, sin veto, sin techo en problemas dificiles.</p>
-<p>El hallazgo de seguimiento lo mantuvo honesto: los carriles creativos ignoran el estilo breve — una corrida de historia gasto ~2000 tokens de pensamiento en una historia de 312 palabras, siendo los tokens el producto ahi — asi que el estilo se aplica por carril (fusion por defecto para herramientas/codigo/analisis, carril creativo libre, un dial de override). Un A/B en vivo por el carril real lo confirmo de punta a punta: tarea arit+codigo, vanilla 9.3s/62-think/198c vs fusionado 4.6s/36-think/118c — -51% de tiempo en una sola corrida, respaldado por el estudio n=3/n=8. Los A/B de una sola corrida cargan varianza; los numeros sostenidos son el titular.</p>
+<p>El arreglo obvio para el razonamiento verboso es un tope de presupuesto. Simon lo vetó en siete palabras: “dont like your method of shrinking”. El arreglo no obvio vino del estante de skills de la comunidad: caveman (<a href="https://github.com/JuliusBrussee/caveman" rel="noopener">JuliusBrussee/caveman</a> — origen; fragmentos breves, accion sobre explicacion) y ponytail (<a href="https://github.com/DietrichGebert/ponytail" rel="noopener">DietrichGebert/ponytail</a> — origen; dev senior vago, primer escalón que aguanta) — fusionados en una capa THINK-STYLE de system-prompt que dirige como razona el modelo, nunca cuanto se le permite razonar. El ethos, en una linea: el mejor razonamiento es el que nunca se penso.</p>
+<p>Medido sobre el campeón Q4, batería de 5 tareas: 117/132/143 tok/tarea a 5.8/6.2/6.8s en tres corridas, 15/15 correctas — contra una banda baseline de 8 corridas de 151-313 tok y 8.6-15.0s. Aproximadamente -36% tokens, -33% tiempo de tarea, cero perdida de calidad. La fusion es la ganadora (caveman solo 154tok/7.8s y ponytail solo 187tok/11.6s quedan dentro de la banda). Dirigir el estilo le gana a los topes de presupuesto: mismo ahorro de tokens, sin veto, sin techo en problemas dificiles.</p>
+<p>El hallazgo de seguimiento lo mantuvo honesto: los carriles creativos ignoran el estilo breve — una corrida de historia gasto ~2000 tokens de pensamiento en una historia de 312 palabras, siendo los tokens el producto ahi — asi que el estilo se aplica por carril (fusion por defecto para herramientas/codigo/analisis, carril creativo libre, un dial de override). Un A/B en vivo por el carril real lo confirmo de punta a punta: tarea arit+codigo, vanilla 9.3s/62-think/198c vs fusionado 4.6s/36-think/118c — -51% de tiempo en una sola corrida, respaldado por el estudio n=3/n=8. Los A/B de una sola corrida cargan varianza; los números sostenidos son el titular.</p>
 
 <h2>“Triple check everything, no old conflicting fixes”</h2>
-<p>El arco detectivesco. La GMKtec EVO-X2 va a 97 °C bajo carga GPU sostenida con sus ventiladores efectivamente al 60%: la curva automatica de fabrica satura a ~60% de duty / ~3260 RPM a 90 °C y arriba, dejando ~40% del margen de fan2 sobre la mesa exactamente donde se necesita. Y el firmware no expone ningun control estandar de ventiladores en Linux — sin PWM hwmon, sin tach, sin objeto ACPI de fan. La unica palanca es el acceso directo al embedded controller.</p>
-<p>Toda escritura EC fue ignorada. No rechazada — ignorada: <code>dd of=.../ec/ec0/io</code> sale 0, el registro se relee sin cambios. Causa raiz, encontrada por el camino duro (costo tiempo real de debugging dos veces): el modulo <code>ec_sys</code> del kernel carga read-only por defecto, y en ese estado el archivo de debugfs parece escribible mientras el kernel descarta silenciosamente cada escritura. El arreglo son dos archivos de configuracion que hacen de <code>write_support=1</code> el default de booteo. Mientras tanto el mapa de registros se descifro por la ruta ACPI DSDT — el strix-halo-fan-control de nathanmarlor traia un mapa reverese-engineered del DSDT de la Bosgame M5, la misma placa Sixunited AXB35-02 en otro chasis, y valido byte-por-byte en la EVO-X2.</p>
-<p>Dos misterios mas cayeron en la auditoria que Simon ordeno. Los ventiladores pulsantes eran la ley de revert one-shot: el firmware revierte las escrituras de duty manual en segundos, asi que solo un daemon reafirmando cada 2s sostiene — exactamente lo que hace el daemon de nathanmarlor, desplegado con una curva afinada. Medido: pico 96.5 °C vs 97.5-97.8 °C stock en una carga de 105s — un honesto ~1-1.3 °C en esa sonda, con las ganancias reales en la forma de la respuesta: fan2 a 4539 RPM vs el techo stock de 3260 (margen por fin comprometido), 100% de duty a los 82 °C, reposo silencioso preservado. Un ventilador externo atornillado al chasis no cambio nada (96.9 °C con el — el techo es la clase heat-pipe, no el flujo de aire). Y el golpazo bajo el piso: un timer de systemd habia estado escribiendo directo EC 0x31 = performance cada 30 segundos desde mayo — reverese-engineering del propio Simon, de meses antes de este programa, y por eso la maquina ya estaba en EC-performance y por eso su recordado ajuste “ultra” era real todo el tiempo. Incluso habia estado rompiendo silenciosamente el daemon de ventiladores: la danza cortes load-write-unload del script de mayo recargaba <code>ec_sys</code> sin write_support cada 30 segundos, descartando las escrituras del daemon con cero errores en ningun lado.</p>
+<p>El arco detectivesco. La GMKtec EVO-X2 va a 97 °C bajo carga GPU sostenida con sus ventiladores efectivamente al 60%: la curva automatica de fabrica satura a ~60% de duty / ~3260 RPM a 90 °C y arriba, dejando ~40% del margen de fan2 sobre la mesa exactamente donde se necesita. Y el firmware no expone ningún control estandar de ventiladores en Linux — sin PWM hwmon, sin tach, sin objeto ACPI de fan. La unica palanca es el acceso directo al embedded controller.</p>
+<p>Toda escritura EC fue ignorada. No rechazada — ignorada: <code>dd of=.../ec/ec0/io</code> sale 0, el registro se relee sin cambios. Causa raiz, encontrada por el camino duro (costo tiempo real de debugging dos veces): el modulo <code>ec_sys</code> del kernel carga read-only por defecto, y en ese estado el archivo de debugfs parece escribible mientras el kernel descarta silenciosamente cada escritura. El arreglo son dos archivos de configuración que hacen de <code>write_support=1</code> el default de booteo. Mientras tanto el mapa de registros se descifro por la ruta ACPI DSDT — el strix-halo-fan-control de nathanmarlor traia un mapa reverese-engineered del DSDT de la Bosgame M5, la misma placa Sixunited AXB35-02 en otro chasis, y valido byte-por-byte en la EVO-X2.</p>
+<p>Dos misterios mas cayeron en la auditoria que Simon ordeno. Los ventiladores pulsantes eran la ley de revert one-shot: el firmware revierte las escrituras de duty manual en segundos, asi que solo un daemon reafirmando cada 2s sostiene — exactamente lo que hace el daemon de nathanmarlor, desplegado con una curva afinada. Medido: pico 96.5 °C vs 97.5-97.8 °C stock en una carga de 105s — un honesto ~1-1.3 °C en esa sonda, con las ganancias reales en la forma de la respuesta: fan2 a 4539 RPM vs el techo stock de 3260 (margen por fin comprometido), 100% de duty a los 82 °C, reposo silencioso preservado. Un ventilador externo atornillado al chasis no cambio nada (96.9 °C con el — el techo es la clase heat-pipe, no el flujo de aire). Y el golpazo bajo el piso: un timer de systemd habia estado escribiendo directo EC 0x31 = performance cada 30 segundos desde mayo — reverese-engineering del propio Simon, de meses antes de este programa, y por eso la maquina ya estaba en EC-performance y por eso su recordado ajuste “ultra” era real todo el tiempo. Incluso habia estado rompiendo silenciosamente el daemon de ventiladores: la danza cortes load-write-unload del script de mayo recargaba <code>ec_sys</code> sin write_support cada 30 segundos, descartando las escrituras del daemon con cero errores en ningún lado.</p>
 <p>Inventario de pay-it-forward, preparado como draft PR al <a href="https://github.com/nathanmarlor/strix-halo-fan-control" rel="noopener">repo upstream</a>: datos de validacion EVO-X2, el registro de tacometro fan3 0x28/0x29 (vivo en esta unidad, ausente de los docs upstream) y la advertencia de escritores multiples de ec_sys.</p>
 
-<h2>El modelo pidio una funcionalidad que ya tenia</h2>
-<p>El prompt de auto-exploracion — ocho secciones numeradas, enviado sin cambios para que las corridas sean comparables entre olas — tomo cuatro intentos completarse: muerto dos veces por reinicios de panel, una por un crash de firma. El intento cuatro completo: 67.7 segundos, 2013 caracteres, servido a 10.6 tok/s — la banda honesta de trafico real, en vivo. La pieza central de la respuesta: preguntado que le faltaba, el primer deseo del modelo fueron llamadas paralelas de herramientas por turno — una capacidad que el harness soportaba desde hacia dia y medio. El modelo no podia verla, asi que no existia; el arreglo fue una linea anunciandola. Las capacidades invisibles para el modelo no existen. El crash de firma recibio el mismo tratamiento que cada crash de este programa: se convirtio en dos pruebas permanentes que fijan el contrato del harness. Un crash es una prueba faltante con abrigo de tren.</p>
+<h2>El modelo pidio una funcionalidad que ya tenía</h2>
+<p>El prompt de auto-exploracion — ocho secciones numeradas, enviado sin cambios para que las corridas sean comparables entre olas — tomo cuatro intentos completarse: muerto dos veces por reinicios de panel, una por un crash de firma. El intento cuatro completo: 67.7 segundos, 2013 caracteres, servido a 10.6 tok/s — la banda honesta de tráfico real, en vivo. La pieza central de la respuesta: preguntado que le faltaba, el primer deseo del modelo fueron llamadas paralelas de herramientas por turno — una capacidad que el harness soportaba desde hacia dia y medio. El modelo no podia verla, asi que no existia; el arreglo fue una linea anunciandola. Las capacidades invisibles para el modelo no existen. El crash de firma recibio el mismo tratamiento que cada crash de este programa: se convirtio en dos pruebas permanentes que fijan el contrato del harness. Un crash es una prueba faltante con abrigo de tren.</p>
 
-<h2>Numeros de mejora reales</h2>
-<p>Cada veredicto y plan de ola recibio dos pasadas adversariales independientes de companeros de IA — atraparon un soak agentico faltante y un “por que Q2 es lento” sin medir, ambos verificados reales. La ola 2 aterrizo cada escalon en una sola tarde. La tabla vanilla-vs-waved, A/B en vivo por el carril real del harness, tareas identicas, sesiones frescas:</p>
+<h2>Números de mejora reales</h2>
+<p>Cada veredicto y plan de ola recibio dos pasadas adversariales independientes de compañeros de IA — atraparon un soak agentico faltante y un “por que Q2 es lento” sin medir, ambos verificados reales. La ola 2 aterrizo cada escalón en una sola tarde. La tabla vanilla-vs-waved, A/B en vivo por el carril real del harness, tareas identicas, sesiones frescas:</p>
+<div class="table-scroll" role="region" tabindex="0">
 <table>
   <thead><tr><th>Carril</th><th>Vanilla</th><th>Waved</th><th>Delta</th></tr></thead>
   <tbody>
     <tr><td>STYLE (capa think-style)</td><td>9.3s / 62 think / 198c</td><td>4.6s / 36 / 118c</td><td>-51% tiempo (corrida unica; sostenido -36%/-33% n=3 vs n=8) (direccional: medido sobre el config apilado completo — delta del stack, no del estilo solo; re-baseline pendiente)</td></tr>
     <tr><td>MUNCH (lecturas de simbolos vs archivos completos)</td><td>48.6s / 13,917B salida tool / 53.5KB prompts</td><td>22.6s / 276B / 4.9KB</td><td>-98% tokens de tool (los deltas de bytes -98%/-91% son deterministicos y se sostienen; el delta de tiempo es direccional pendiente de re-baseline tras el arreglo del tool-refusal)</td></tr>
     <tr><td>DIET (stubs dedup en loops de re-chequeo)</td><td>15KB de contexto</td><td>5.1KB</td><td>-66%</td></tr>
-    <tr><td>ENGINE (capitulos 1-6)</td><td>32.7 frio (chunks de contenido/s), 32k ctx</td><td>59.7-64 frio (chunks de contenido/s), 96k ctx</td><td>tiempo-por-tarea adoptado; quant cerrado en Q4</td></tr>
+    <tr><td>ENGINE (capitulos 1-6)</td><td>32.7 frío (chunks de contenido/s), 32k ctx</td><td>59.7-64 frío (chunks de contenido/s), 96k ctx</td><td>tiempo-por-tarea adoptado; quant cerrado en Q4</td></tr>
     <tr><td>THERMAL</td><td>pico 97.5-97.8 °C</td><td>pico 96.5 °C</td><td>~1-1.3 °C en una sonda de 105s; 100% fan a los 82 °C; reposo silencioso</td></tr>
   </tbody>
 </table>
+</div>
 <p>Y la meta-regla que evita que el stack se pudra — la ley de regresion de olas: cada ola que aterriza reverifica todas las ganancias anteriores, no solo sus propias pruebas.</p>
 
 <h2>Lo que el registro demuestra</h2>
 <p>Cuatro afirmaciones que este programa puede hacer con recibos, en orden de escalada:</p>
 <ol>
-  <li><strong>Rendimiento:</strong> 59.7-64 chunks de contenido/s en frio (tasa de chunks de nuestro propio bench; nunca se midio si un chunk es un token), contexto 96k, en un mini-PC con iGPU — ninguna afirmacion de frontera: la referencia publica que encontramos se cita en 56 tok/s (fuente no re-localizada) con su unidad nunca verificada tampoco, asi que los dos numeros no son comparables — con los numeros de chat real (11-24 tok/s prosa) publicados primero por nosotros.</li>
+  <li><strong>Rendimiento:</strong> 59.7-64 chunks de contenido/s en frío (tasa de chunks de nuestro propio bench; nunca se midio si un chunk es un token), contexto 96k, en un mini-PC con iGPU — ninguna afirmación de frontera: la referencia publica que encontramos se cita en 56 tok/s (fuente no re-localizada) con su unidad nunca verificada tampoco, asi que los dos números no son comparables — con los números de chat real (11-24 tok/s prosa) publicados primero por nosotros.</li>
   <li><strong>Metodo:</strong> escaleras con rubrica, resultados negativos publicados, metricas que sobrevivieron al ataque (tiempo-por-tarea sobre tok/s), crashes convertidos en pruebas.</li>
   <li><strong>Oficio:</strong> direccion de estilo (-36%/-33%), lecturas de simbolos (-98% tokens de exploracion), stubs dedup (-66%), una saga EC de ventiladores que termina en un draft PR de pay-it-forward.</li>
-  <li><strong>Caracter:</strong> un dueno en solitario y su equipo de agentes publicando los numeros que duelen, revirtiendo el config mas rapido por principio, y acreditando a todos los upstream.</li>
+  <li><strong>Carácter:</strong> un dueño en solitario y su equipo de agentes publicando los números que duelen, revirtiendo el config mas rapido por principio, y acreditando a todos los upstream.</li>
 </ol>
-<p>Todo es reproducible: la receta, los flags, la suite de bench, el reproducer de un comando y el ledger completo de experimentos viven en el repo <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo" rel="noopener">qwen38-27b-strix-halo</a>; el mapa de registros EC, las trampas y la receta del daemon viven en el repo hermano <a href="https://github.com/KyaniteLabs/evo-x2-ec" rel="noopener">evo-x2-ec</a>. Los datapoints crudos de throughput gfx1151 estan publicados como una <a href="https://github.com/ggml-org/llama.cpp/discussions/27154" rel="noopener">discusion en llama.cpp</a>. Si corres el bench en tu propia maquina Strix Halo, publica tus numeros — dentro o fuera de nuestras bandas, ambos son bienvenidos.</p>
+<p>Todo es reproducible: la receta, los flags, la suite de bench, el reproducer de un comando y el ledger completo de experimentos viven en el repo <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo" rel="noopener">qwen38-27b-strix-halo</a>; el mapa de registros EC, las trampas y la receta del daemon viven en el repo hermano <a href="https://github.com/KyaniteLabs/evo-x2-ec" rel="noopener">evo-x2-ec</a>. Los datapoints crudos de throughput gfx1151 estan publicados como una <a href="https://github.com/ggml-org/llama.cpp/discussions/27154" rel="noopener">discusion en llama.cpp</a>. Si corres el bench en tu propia maquina Strix Halo, publica tus números — dentro o fuera de nuestras bandas, ambos son bienvenidos.</p>
 <blockquote><p><strong>Atribucion.</strong> Qwen3.8-27B — <a href="https://huggingface.co/Qwen/Qwen3.8-27B" rel="noopener">equipo Qwen</a> (Apache-2.0). Quants dinamicos — <a href="https://github.com/unslothai/unsloth" rel="noopener">Unsloth</a>. Runtime llama.cpp — <a href="https://github.com/ggml-org/llama.cpp" rel="noopener">sus contribuidores</a> (medido sobre un build de era b10435, 9d57ce4). Daemon de control EC de ventiladores y el mapa de registros derivado del DSDT (Bosgame M5, misma placa Sixunited AXB35-02 que la EVO-X2) — nathanmarlor (<a href="https://github.com/nathanmarlor/strix-halo-fan-control" rel="noopener">strix-halo-fan-control</a>, MIT). Reverese-engineering del registro EC P-MODE de la EVO-X2 (0x31) y el timer de ejecucion de 30s (mayo 2026) — Simon Gonzalez De Cruz. Trabajo previo WMI/FCMI — <a href="https://github.com/MintyMods/ip3-power-switch" rel="noopener">MintyMods/ip3-power-switch</a>, <a href="https://github.com/pettijohn/corsair-ai-workstation-performance-level-linux" rel="noopener">pettijohn/corsair-ai-workstation-performance-level-linux</a>. Skills de estilo de pensamiento — caveman origen <a href="https://github.com/JuliusBrussee/caveman" rel="noopener">JuliusBrussee/caveman</a> (skill MIT); ponytail origen <a href="https://github.com/DietrichGebert/ponytail" rel="noopener">DietrichGebert/ponytail</a> (MIT); la fusion se distribuye con avisos de licencia completos en <a href="https://github.com/KyaniteLabs/context-kit" rel="noopener">KyaniteLabs/context-kit</a>.</p></blockquote>
-<p><small>Medido en hardware de propiedad personal, 2026-08-14/15; tus relojes variaran. Cada numero lleva su etiqueta de validez; los deltas de corrida unica estan marcados como tales.</small></p>
-<p><strong>Actualizacion (2026-08-16):</strong> Remedimos los numeros de la Ola 2 en un harness corregido y con huella (n=3+ por brazo, cada corrida registrada en el ledger); los veredictos actuales viven en la <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo#re-baseline-update-2026-08-16" rel="noopener">seccion de re-baseline del repo</a>, y este post conserva sus numeros originales como historia publicada, cada uno con su etiqueta. Las correcciones van en ambas direcciones. Las lecturas semanticas (munch) <strong>mejoraron</strong> con la medicion honesta: tiempo de muro <strong>-65% limpio</strong> (27.9s a 9.8s mediana, 6/6 correctas, n=3) — el numero provisional era conservador. La direccion de estilo es <strong>condicional al regimen, no universal</strong>: el A/B de corrida unica de -51% queda retirado (apilaba cambios de configuracion), la cifra sostenida -36%/-33% sostiene en el carril del servidor a esfuerzo alto por defecto, y el carril del harness a esfuerzo bajo midio una inversion de +65% en muro — por eso el harness de produccion ahora enruta el estilo por sesion (solo sesiones de esfuerzo alto), lo que ademas preserva el prompt cache. La bateria de tiempo-por-tarea ahora es n=3: 7.9-14.3s por tarea correcta, mediana 11.3, banda dependiente de la temperatura. Y el delta del daemon EC de ventiladores crece a <strong>-3.5 a -5.8 °C</strong> de pico (sondas n=3: 93/92/94 °C contra las 97.5-97.8 °C del ledger stock; el brazo stock no se repitio). Credito donde corresponde: estas correcciones existen porque nuestra propia auditoria de validez senalo los numeros primero.</p>
+<p><small>Medido en hardware de propiedad personal, 2026-08-14/15; tus relojes variaran. Cada número lleva su etiqueta de validez; los deltas de corrida unica estan marcados como tales.</small></p>
+<p><strong>Actualización (2026-08-16):</strong> Remedimos los números de la Ola 2 en un harness corregido y con huella (n=3+ por brazo, cada corrida registrada en el ledger); los veredictos actuales viven en la <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo#re-baseline-update-2026-08-16" rel="noopener">seccion de re-baseline del repo</a>, y este post conserva sus números originales como historia publicada, cada uno con su etiqueta. Las correcciones van en ambas direcciones. Las lecturas semanticas (munch) <strong>mejoraron</strong> con la medicion honesta: tiempo de muro <strong>-65% limpio</strong> (27.9s a 9.8s mediana, 6/6 correctas, n=3) — el número provisional era conservador. La direccion de estilo es <strong>condicional al regimen, no universal</strong>: el A/B de corrida unica de -51% queda retirado (apilaba cambios de configuración), la cifra sostenida -36%/-33% sostiene en el carril del servidor a esfuerzo alto por defecto, y el carril del harness a esfuerzo bajo midio una inversion de +65% en muro — por eso el harness de produccion ahora enruta el estilo por sesion (solo sesiones de esfuerzo alto), lo que ademas preserva el prompt cache. La batería de tiempo-por-tarea ahora es n=3: 7.9-14.3s por tarea correcta, mediana 11.3, banda dependiente de la temperatura. Y el delta del daemon EC de ventiladores crece a <strong>-3.5 a -5.8 °C</strong> de pico (sondas n=3: 93/92/94 °C contra las 97.5-97.8 °C del ledger stock; el brazo stock no se repitio). Credito donde corresponde: estas correcciones existen porque nuestra propia auditoria de validez senalo los números primero.</p>
 
 <h2>Actualización, 2026-08-16: el techo nativo de contexto, gratis</h2>
 <p>Una noche después, el mismo equipo sirve el modelo a su <strong>contexto nativo completo de 262.144 tokens</strong> — 2,7 veces el contexto reportado arriba — con la banda de decodificación en caliente sin cambios (148-163 chunks de contenido/s) y el tiempo-por-tarea igual o más rápido. Toda la ganancia viene de cuantizar la caché KV: K y V en q8_0 reducen la caché a la mitad, así que 262k de KV cuantizada ocupa <em>menos</em> memoria que 96k en f16. La escalera (96k → 160k → 192k → 262k) se validó con gates en cada escalón sobre la batería de tareas reales, con un costo etiquetado honestamente: el prefill baja de ~390 a ~299 tok/s. La unidad de rollback queda guardada. Escalera completa: <a href="https://github.com/KyaniteLabs/qwen38-27b-strix-halo">el repo</a>.</p>
@@ -2894,12 +2676,12 @@ cmake -B build-sandrune -DCMAKE_BUILD_TYPE=Release -DGGML_VULKAN=ON -DBUILD_SHAR
     },
     "agents-need-verifiable-tools": {
         "title": "Los agentes necesitan herramientas verificables, no mejor teatro de prompts",
-        "category": "Implementacion MCP",
+        "category": "Implementación MCP",
         "seo_title": "herramientas verificables para agentes de IA",
         "meta_description": "Los agentes de IA necesitan herramientas que puedan llamar, inspeccionar, verificar y revisar. KyaniteLabs construye servidores MCP con ese principio.",
-        "excerpt": "El patron util no es un prompt mas bonito. Es una superficie de herramienta que el agente puede llamar, inspeccionar, verificar y revisar.",
+        "excerpt": "El patrón útil no es un prompt más bonito. Es una superficie de herramienta que el agente puede llamar, inspeccionar, verificar y revisar.",
         "body": """
-<p><strong>El patron util no es un prompt mas bonito. Es una superficie de herramienta que el agente puede llamar, inspeccionar, verificar y revisar.</strong> Un prompt puede sugerir trabajo. Una herramienta puede tocar el artefacto.</p>
+<p><strong>El patrón útil no es un prompt más bonito. Es una superficie de herramienta que el agente puede llamar, inspeccionar, verificar y revisar.</strong> Un prompt puede sugerir trabajo. Una herramienta puede tocar el artefacto.</p>
 <p>Por eso Kyanite construye servidores MCP, CLIs, demos y superficies publicas de prueba. El agente necesita un punto de agarre sobre la operacion real: editar video, estimar tiempo, localizar variantes de español, leer historial de repos o revisar calculos de dominio.</p>
 <p>Si el sistema no puede verificar lo que paso, el agente todavia esta adivinando demasiado.</p>
 <h2>El contrato de herramienta es la frontera del producto</h2>
@@ -2912,8 +2694,8 @@ revisar siguiente paso</code></pre>
 <h2>La verificacion cambia la conversacion</h2>
 <p>Sin verificacion, un agente puede sonar seguro y estar equivocado. Con verificacion, el sistema puede mostrar un comando, archivo, ruta, reporte, prueba, captura o resultado estructurado. Eso no hace perfecto el trabajo. Hace posible la siguiente correccion.</p>
 <blockquote>La gracia de una herramienta Kyanite no es que un agente hizo algo. Es que una persona puede inspeccionar lo que hizo el agente.</blockquote>
-<h2>Que significa para la implementacion</h2>
-<p>La implementacion pagada no es consultoria generica de IA. Es ayuda para llevar una herramienta a un entorno real con setup, docs, ejemplos, limites de soporte y traspaso usable.</p>
+<h2>Que significa para la implementación</h2>
+<p>La implementación pagada no es consultoria generica de IA. Es ayuda para llevar una herramienta a un entorno real con setup, docs, ejemplos, limites de soporte y traspaso usable.</p>
 """,
     },
     "repo-history-is-a-product-signal": {
@@ -2924,7 +2706,7 @@ revisar siguiente paso</code></pre>
         "excerpt": "Un repo no es solo almacenamiento. Es evidencia de decisiones, reparaciones, releases, cambios de nombre, huecos de pruebas y oficio real.",
         "body": """
 <p><strong>Un repo no es solo almacenamiento. Es evidencia de decisiones, reparaciones, releases, cambios de nombre, huecos de pruebas y oficio real.</strong> Esa evidencia importa mas ahora porque el trabajo asistido por IA puede producir mucho movimiento que desde lejos parece productividad.</p>
-<p>La arqueologia de repos lee ese movimiento con cuidado. La pregunta no es si el grafo de commits se ve bonito. La pregunta es que prueba el historial sobre el producto.</p>
+<p>La arqueología de repos lee ese movimiento con cuidado. La pregunta no es si el grafo de commits se ve bonito. La pregunta es que prueba el historial sobre el producto.</p>
 <h2>Que puede mostrar el historial</h2>
 <ul>
   <li>Que partes del sistema necesitaron reparacion repetida.</li>
@@ -2940,13 +2722,13 @@ revisar siguiente paso</code></pre>
 """,
     },
     "implementation-help-is-product-surface": {
-        "title": "La ayuda de implementacion es parte de la superficie del producto",
-        "category": "Implementacion de herramientas de IA",
+        "title": "La ayuda de implementación es parte de la superficie del producto",
+        "category": "Implementación de herramientas de IA",
         "seo_title": "soporte para herramientas open source de IA",
         "meta_description": "Las herramientas open source de IA necesitan superficies de implementacion: instalacion, ejemplos, docs, prueba, limites de soporte y traspaso.",
-        "excerpt": "Una herramienta open source util todavia necesita una ruta desde repo publico hasta entorno funcionando. Esa ruta es producto.",
+        "excerpt": "Una herramienta open source útil todavía necesita una ruta desde repo público hasta entorno funcionando. Esa ruta es producto.",
         "body": """
-<p><strong>Una herramienta open source util todavia necesita una ruta desde repo publico hasta entorno funcionando.</strong> Esa ruta es producto, no un detalle final.</p>
+<p><strong>Una herramienta open source útil todavía necesita una ruta desde repo público hasta entorno funcionando.</strong> Esa ruta es producto, no un detalle final.</p>
 <p>La mayoria de builders tecnicos entiende el codigo. La mayoria de usuarios vive la superficie alrededor del codigo: instalacion, ejemplos, capturas, errores, docs, demos, limites de soporte y primera ejecucion exitosa.</p>
 <p>Cuando esa superficie es debil, la herramienta puede ser real y aun sentirse inutilizable.</p>
 <h2>La superficie de implementacion tiene trabajos</h2>
@@ -2965,8 +2747,8 @@ revisar siguiente paso</code></pre>
 """,
     },
     "why-kinocut-matters": {
-        "title": "Por que importa Kinocut",
-        "category": "MCP / Automatizacion de video",
+        "title": "Por qué importa Kinocut",
+        "category": "MCP / Automatización de video",
         "seo_title": "Kinocut: servidor MCP de edicion de video para agentes de IA",
         "meta_description": "Kinocut es el servidor MCP de edicion de video con guardrails, el CLI kino y Video Receipts en kinocut.dev.",
         "excerpt": "Kinocut da a los agentes de IA herramientas llamables sobre timelines, efectos, Hyperframes y medios terminados en kinocut.dev.",
@@ -2986,11 +2768,11 @@ kino concat beat-01.mp4 beat-02.mp4 --output final-cut.mp4</code></pre>
 """,
     },
     "infinite-monkey-agentic-systems": {
-        "title": "Monos infinitos, LLMs y el cuarto alrededor de la maquina",
-        "category": "Sistemas agenticos",
+        "title": "Monos infinitos, LLMs y el cuarto alrededor de la máquina",
+        "category": "Sistemas agénticos",
         "seo_title": "arquitectura para sistemas agenticos",
         "meta_description": "Los sistemas agenticos son arquitectura de probabilidad: generacion, filtros, herramientas, evaluaciones, memoria y gusto humano alrededor de los LLMs.",
-        "excerpt": "El argumento detras del video: la calidad no es solo probabilidad. Es arquitectura, filtros y gusto humano.",
+        "excerpt": "El argumento detrás del video: la calidad no es solo probabilidad. Es arquitectura, filtros y gusto humano.",
         "body": """
 <p><strong>Los sistemas agenticos convierten la probabilidad de un LLM en trabajo util al construir el cuarto alrededor del modelo: herramientas, filtros, memoria, evaluaciones y gusto humano.</strong> El modelo genera. El sistema decide que sobrevive.</p>
 <p>El teorema del mono infinito funciona como metafora hasta que se usa de forma perezosa. La aleatoriedad puede producir cualquier cosa en teoria. En la practica importa el cuarto: cuantos intentos corren, que se filtra, quien juzga, que se recuerda y cuanto cuesta otro intento.</p>
@@ -3006,10 +2788,10 @@ kino concat beat-01.mp4 beat-02.mp4 --output final-cut.mp4</code></pre>
     },
     "ai-tool-implementation-checklist": {
         "title": "Lo que una herramienta de IA necesita antes de que alguien pueda usarla",
-        "category": "Notas de construccion",
+        "category": "Notas de construcción",
         "seo_title": "checklist de implementacion para herramientas de IA",
         "meta_description": "Checklist practico para implementar herramientas de IA: instalacion, demos, docs, prueba, limites de soporte y flujos listos para usuarios.",
-        "excerpt": "Una guia practica para convertir una herramienta, flujo o app medio cruda en algo que otros puedan entender, instalar y usar.",
+        "excerpt": "Una guía práctica para convertir una herramienta, flujo o app medio cruda en algo que otros puedan entender, instalar y usar.",
         "body": """
 <p><strong>Una herramienta de IA se vuelve util para otras personas cuando la instalacion, demo, documentacion, ejemplos y limites de soporte son claros.</strong> Un codigo que funciona no es automaticamente un producto usable.</p>
 <p>Una persona nueva necesita entender que hace, por que importa, como probarlo, como verificar que funciona y donde pedir ayuda si quiere implementarlo sin hacer todo el montaje sola.</p>
@@ -3028,8 +2810,8 @@ kino concat beat-01.mp4 beat-02.mp4 --output final-cut.mp4</code></pre>
 """,
     },
     "mcp-server-implementation-checklist": {
-        "title": "Checklist de implementacion para servidores MCP",
-        "category": "Implementacion MCP",
+        "title": "Checklist de implementación para servidores MCP",
+        "category": "Implementación MCP",
         "seo_title": "checklist de implementacion de servidores MCP",
         "meta_description": "Implementar un servidor MCP significa hacerlo usable con instalacion, esquemas claros, ejemplos, pruebas, documentacion y prueba publica.",
         "excerpt": "El checklist que Kyanite usa para distinguir un servidor MCP de juguete, una herramienta usable y algo que vale la pena implementar.",
@@ -3049,13 +2831,13 @@ kino concat beat-01.mp4 beat-02.mp4 --output final-cut.mp4</code></pre>
 """,
     },
     "repo-archaeology-proof-assets": {
-        "title": "La arqueologia de repos convierte historia en evidencia",
+        "title": "La arqueología de repos convierte historia en evidencia",
         "category": "Inteligencia de repos",
         "seo_title": "arqueologia de repos para equipos asistidos por IA",
-        "meta_description": "La arqueologia de repos mina commits, patrones y evidencia de proyecto para crear diagnosticos, prueba de producto y reportes de ingenieria.",
-        "excerpt": "Por que el historial de commits es una de las fuentes de prueba mas fuertes para diagnosticos, implementacion y confianza tecnica.",
+        "meta_description": "La arqueología de repos mina commits, patrones y evidencia de proyecto para crear diagnosticos, prueba de producto y reportes de ingenieria.",
+        "excerpt": "Por qué el historial de commits es una de las fuentes de prueba más fuertes para diagnósticos, implementación y confianza técnica.",
         "body": """
-<p><strong>La arqueologia de repos usa el historial de commits como evidencia de como se construyo un proyecto, donde se atasco y cual deberia ser la siguiente intervencion.</strong> Sirve porque la historia del codigo es mas dificil de fingir que un parrafo de posicionamiento.</p>
+<p><strong>La arqueología de repos usa el historial de commits como evidencia de como se construyo un proyecto, donde se atasco y cual deberia ser la siguiente intervencion.</strong> Sirve porque la historia del codigo es mas dificil de fingir que un parrafo de posicionamiento.</p>
 <h2>El historial de commits es una superficie diagnostica</h2>
 <p>Un repo carga evidencia de comportamiento: arreglos repetidos, direcciones revertidas, huecos de pruebas, cambios de nombres y metadata publica atrasada. Un buen diagnostico no averguenza al equipo. Convierte el patron en mapa.</p>
 <pre><code>señales:
@@ -3068,7 +2850,7 @@ kino concat beat-01.mp4 beat-02.mp4 --output final-cut.mp4</code></pre>
 """,
     },
     "ai-discovery-llms-txt-geo": {
-        "title": "El descubrimiento por IA necesita mas que un sitemap",
+        "title": "El descubrimiento por IA necesita más que un sitemap",
         "category": "SEO / GEO",
         "seo_title": "descubrimiento por IA y GEO para sitios",
         "meta_description": "El descubrimiento por IA necesita sitemap, llms.txt, datos estructurados, copy de respuesta directa, FAQ y superficies publicas de prueba.",
@@ -3248,9 +3030,9 @@ PRODUCTS = {
 
 PRODUCT_COPY_ES = {
     "ai-coding-agent-blueprint": {
-        "name": "Blueprint para agentes de codigo con IA",
+        "name": "Blueprint para agentes de código con IA",
         "tagline": "Directorio .claude/ listo para produccion: CLAUDE.md, 4 skills, 2 subagentes, hooks, MCP e integracion CI/CD. Copiar, completar y enviar.",
-        "description": "Claude Code ya es el agente. Muchos desarrolladores lo instalan y lo usan como ChatGPT con acceso a archivos, perdiendo casi todo su poder. Este blueprint activa el sistema completo: memoria persistente con CLAUDE.md, skills para flujos reutilizables, subagentes para investigacion aislada, hooks para controles de calidad automaticos, MCP para servicios externos y equipos de agentes para sesiones paralelas. No es una plantilla. Es un sistema de trabajo.",
+        "description": "Claude Code ya es el agente. Muchos desarrolladores lo instalan y lo usan como ChatGPT con acceso a archivos, perdiendo casi todo su poder. Este blueprint activa el sistema completo: memoria persistente con CLAUDE.md, skills para flujos reutilizables, subagentes para investigación aislada, hooks para controles de calidad automaticos, MCP para servicios externos y equipos de agentes para sesiones paralelas. No es una plantilla. Es un sistema de trabajo.",
         "category": "Claude Code",
         "features": [
             "CLAUDE.md de produccion con jerarquia de memoria",
@@ -3264,15 +3046,15 @@ PRODUCT_COPY_ES = {
             "Patrones avanzados: writer/reviewer, fan-out, entrevista y plan mode",
         ],
         "delivery": "Descarga instantanea: guia Markdown con archivos listos para copiar",
-        "delivery_detail": "Se entrega por email de Ko-fi inmediatamente despues de comprar. Revisa spam si no aparece en unos minutos.",
+        "delivery_detail": "Se entrega por email de Ko-fi inmediatamente después de comprar. Revisa spam si no aparece en unos minutos.",
         "faq": [
             {"q": "Que recibo exactamente?", "a": "Una estructura .claude/ completa para copiar a tu proyecto: CLAUDE.md, settings.json con hooks, 4 skills, 2 subagentes, reglas por ruta y una guia para MCP, Docker, CI/CD, costos y patrones avanzados."},
             {"q": "Necesito ser experto en Claude Code?", "a": "No. La guia explica el sistema desde cero. Si ya usaste Claude Code, puedes montarlo."},
             {"q": "En que se diferencia de recursos gratis?", "a": "Los docs explican piezas separadas. Este blueprint las conecta en un sistema coherente con memoria, skills, hooks, subagentes y controles."},
-            {"q": "Cuanto toma el setup?", "a": "Unos 30 minutos para copiar y ajustar archivos; 1 a 2 horas si tambien haces deploy con Docker y CI/CD."},
+            {"q": "Cuanto toma el setup?", "a": "Unos 30 minutos para copiar y ajustar archivos; 1 a 2 horas si también haces deploy con Docker y CI/CD."},
             {"q": "Cual es la politica de reembolso?", "a": "Si no te sirve, escribe dentro de 30 dias y se reembolsa la compra."},
         ],
-        "seo_title": "Blueprint para agentes de codigo con IA",
+        "seo_title": "Blueprint para agentes de código con IA",
         "seo_description": "Setup de Claude Code listo para produccion: CLAUDE.md, skills, subagentes, hooks, MCP y CI/CD.",
     },
     "claude-code-productivity-pack": {
@@ -3286,10 +3068,10 @@ PRODUCT_COPY_ES = {
             "Seccion de manejo de contexto: /clear, /compact, /btw y subagentes",
             "10 recetas que combinan skills, subagentes y hooks",
             "Cada prompt incluye una verificacion",
-            "9 categorias: setup, arquitectura, implementacion, review, debug, tests, docs, DevOps y contexto",
+            "9 categorias: setup, arquitectura, implementación, review, debug, tests, docs, DevOps y contexto",
         ],
         "delivery": "Descarga instantanea: Markdown organizado por categoria",
-        "delivery_detail": "Se entrega por email de Ko-fi inmediatamente despues de comprar. Revisa spam si no aparece en unos minutos.",
+        "delivery_detail": "Se entrega por email de Ko-fi inmediatamente después de comprar. Revisa spam si no aparece en unos minutos.",
         "faq": [
             {"q": "En que se diferencia de listas gratis de prompts?", "a": "Las listas genericas dicen disena una API. Estos prompts dicen como leer archivos, entrar en Plan Mode, delegar a subagentes y verificar el resultado dentro de Claude Code."},
             {"q": "Que son los anti-patrones?", "a": "Errores comunes como sesiones mezcladas, prompts vagos sin verificacion, CLAUDE.md inflado, exploracion infinita y correcciones sin limpiar contexto."},
@@ -3411,34 +3193,7 @@ def tg_notify(message):
         print(f"[SHOP] Telegram error: {e}")
 
 
-# ─── Landing HTML (existing) ────────────────────────────────────────────────
 
-HTML = """<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KyaniteLabs - Get AI Tools Working</title>
-  <meta name="description" content="KyaniteLabs provides open-source proof and paid implementation help for getting AI tools working in real environments.">
-  <style>
-    html { font-size: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    body { margin: 0; font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem); background: #05070b; color: #f3f8ff; min-height: 100vh; display: grid; place-items: center; line-height: 1.6; font-synthesis: none; text-rendering: optimizeLegibility; }
-    main { width: min(760px, 66ch, calc(100% - 40px)); }
-    h1 { font-family: "Space Grotesk", system-ui, sans-serif; font-size: clamp(2.2rem, 1.55rem + 3.25vw, 4rem); line-height: 1.05; letter-spacing: 0; margin: 0 0 18px; text-wrap: balance; }
-    p { color: #c2d2df; max-width: 66ch; font-size: 1rem; line-height: 1.7; text-wrap: pretty; }
-    a { color: #26e6ff; font-weight: 700; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>KyaniteLabs gets useful AI tools working in real environments.</h1>
-    <p>Public proof lives in the KyaniteLabs GitHub organization: MCP servers, agent tooling, domain software, localization QA, build notes, and open-source experiments people can inspect before asking for help.</p>
-    <p><a href="https://github.com/KyaniteLabs">View public KyaniteLabs repositories</a>, visit <a href="https://puenteworks.com">PuenteWorks</a>, or email <a href="mailto:info@kyanitelabs.tech">info@kyanitelabs.tech</a>.</p>
-    <p>KyaniteLabs is part of <a href="https://puenteworks.com">Simon Gonzalez De Cruz / PuenteWorks</a>.</p>
-  </main>
-</body>
-</html>
-"""
 
 # ─── Product Detail HTML ────────────────────────────────────────────────────
 
@@ -3493,6 +3248,8 @@ def product_html(p, slug):
   <meta property="og:url" content="https://kyanitelabs.tech/shop/{slug}">
   <meta property="product:price:amount" content="{p['price']}">
   <meta property="product:price:currency" content="USD">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05070b">
   <link rel="canonical" href="https://kyanitelabs.tech/shop/{slug}">
   <link rel="alternate" type="text/plain" title="KyaniteLabs AI-readable brief" href="https://kyanitelabs.tech/llms.txt">
   <link rel="alternate" type="text/plain" title="KyaniteLabs full AI-readable context" href="https://kyanitelabs.tech/llms-full.txt">
@@ -3500,7 +3257,7 @@ def product_html(p, slug):
   <script type="application/ld+json">{ld_json}</script>
   <style>
     *, *::before, *::after {{ box-sizing: border-box; margin: 0; padding: 0; }}
-    :root {{ --bg: #08080c; --surface: #0f0f15; --surface2: #16161f; --border: #1e1e2e; --text: #e2e2ec; --muted: #8f90a6; --accent: #78d9e7; --accent2: #e8b86f; --accent-glow: rgba(120,217,231,0.15); --green: #34d399; --green-bg: rgba(52,211,153,0.1); --radius: 12px; --radius-sm: 8px; --orange: #f59e0b; --body-font: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; --display-font: 'Space Grotesk', system-ui, sans-serif; --measure: 66ch; }}
+    :root {{ --bg: #08080c; --surface: #0f0f15; --surface2: #16161f; --border: #1e1e2e; --text: #e2e2ec; --muted: #8f90a6; --accent: #78d9e7; --accent2: #e8b86f; --accent-glow: rgba(120,217,231,0.15); --green: #34d399; --green-bg: rgba(52,211,153,0.1); --radius: 12px; --radius-sm: 8px; --orange: #f59e0b; --body-font: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; --display-font: 'Chakra Petch', system-ui, sans-serif; --measure: 66ch; }}
     html {{ font-size: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }}
     body {{ font-family: var(--body-font); font-size: clamp(1rem, 0.95rem + 0.25vw, 1.125rem); background: var(--bg); color: var(--text); line-height: 1.6; font-synthesis: none; text-rendering: optimizeLegibility; }}
     a {{ color: var(--accent); text-decoration: none; }}
@@ -3643,7 +3400,7 @@ ABOUT_COPY = {
         "builds": [
             ("Kinocut", "Official site at kinocut.dev, plus the kino CLI, Video Receipts, and guardrailed media tools for agents."),
             ("DialectOS and Epoch", "Spanish dialect QA and estimation infrastructure for work where language quality and time judgment need explicit checks."),
-            ("OpenGlaze and devarch-framework", "Domain software and repo archaeology: ceramic chemistry, commit-history diagnostics, HTML reports, and evidence-backed handoff."),
+            ("OpenGlaze and AG4TE", "Domain software and repo archaeology: ceramic chemistry, commit-history diagnostics, HTML reports, and evidence-backed handoff."),
             ("Innerscape", "A personal workflow system for turning reflection, routines, and decision support into something structured enough to use.")
         ],
         "signal_label": "Operating memory",
@@ -3667,41 +3424,41 @@ ABOUT_COPY = {
         "alt_path": "/about",
         "alt_label": "EN",
         "meta_title": "Sobre Simon Gonzalez De Cruz — KyaniteLabs",
-        "meta_description": "Sobre Simon Gonzalez De Cruz, fundador de KyaniteLabs: herramientas open source de IA, servidores MCP, medios agenticos e implementacion.",
+        "meta_description": "Sobre Simon Gonzalez De Cruz, fundador de KyaniteLabs: herramientas open source de IA, servidores MCP, medios agénticos e implementación.",
         "eyebrow": "Sobre el builder",
         "title": "Un laboratorio para herramientas que sobreviven al trabajo real.",
-        "lead": "Soy Simon Gonzalez De Cruz. KyaniteLabs es mi laboratorio creativo para servidores MCP, sistemas de medios con IA, QA de localizacion, estimacion, diagnostico de repos, software de dominio y notas de construccion que vuelven inspeccionable el trabajo.",
+        "lead": "Soy Simon Gonzalez De Cruz. KyaniteLabs es mi laboratorio creativo para servidores MCP, sistemas de medios con IA, QA de localización, estimación, diagnóstico de repos, software de dominio y notas de construcción que vuelven inspeccionable el trabajo.",
         "portrait_alt": "Retrato de Simon Gonzalez De Cruz, fundador de KyaniteLabs",
         "portrait_label": "Simon Gonzalez De Cruz",
         "portrait_meta": "Fundador / builder / traductor de sistemas",
-        "body_title": "El laboratorio nacio del mismo habito que marco mi trabajo corporativo: encontrar el handoff roto, hacerlo visible y dejar un sistema usable.",
+        "body_title": "El laboratorio nació del mismo hábito que marcó mi trabajo corporativo: encontrar el handoff roto, hacerlo visible y dejar un sistema usable.",
         "body": [
-            "Antes de KyaniteLabs, pase mas de 12 anos en operaciones de aprendizaje y sistemas de capacitacion empresarial: Workday Learning para mas de 8,000 personas, SAP SuccessFactors, Cornerstone, programas globales de capacitacion, reportes de cumplimiento, dashboards con Power Query y Power BI, y capacitacion bilingue.",
-            "Ese fondo todavia define el laboratorio. Las herramientas tienen que ser inspeccionables, documentadas y usables por personas que no las construyeron. Un prototipo inteligente no basta; el handoff tiene que sobrevivir.",
-            "KyaniteLabs es donde llevo ese instinto operativo hacia software raro y util: Kinocut para flujos de video agenticos, DialectOS para QA de localizacion al espanol, Epoch para estimacion, OpenGlaze para quimica ceramica, devarch-framework para arqueologia de repos e Innerscape para sistemas personales de trabajo.",
-            "Simon Gonzalez De Cruz / PuenteWorks es el contenedor legal y comercial. PuenteWorks lidera cuando el problema del cliente es flujo de negocio, alcance, contenido o ritmo de aprobacion. KyaniteLabs lidera cuando el trabajo necesita una superficie tecnica de producto: software, herramientas MCP, automatizacion, docs, despliegue o reparacion."
+            "Antes de KyaniteLabs, pasé más de 12 años en operaciones de aprendizaje y sistemas de capacitación empresarial: Workday Learning para más de 8,000 personas, SAP SuccessFactors, Cornerstone, programas globales de capacitación, reportes de cumplimiento, dashboards con Power Query y Power BI, y capacitación bilingüe.",
+            "Ese fondo todavía define el laboratorio. Las herramientas tienen que ser inspeccionables, documentadas y usables por personas que no las construyeron. Un prototipo inteligente no basta; el handoff tiene que sobrevivir.",
+            "KyaniteLabs es donde llevo ese instinto operativo hacia software raro y útil: Kinocut para flujos de video agénticos, DialectOS para QA de localización al español, Epoch para estimación, OpenGlaze para química cerámica, devarch-framework para arqueología de repos e Innerscape para sistemas personales de trabajo.",
+            "Simon Gonzalez De Cruz / PuenteWorks es el contenedor legal y comercial. PuenteWorks lidera cuando el problema del cliente es flujo de negocio, alcance, contenido o ritmo de aprobación. KyaniteLabs lidera cuando el trabajo necesita una superficie técnica de producto: software, herramientas MCP, automatización, docs, despliegue o reparación."
         ],
         "builds_label": "Builds seleccionados",
         "builds_title": "Trabajo que se puede inspeccionar",
         "builds": [
             ("Kinocut", "Sitio oficial en kinocut.dev, el CLI kino, Video Receipts y herramientas de medios con guardrails para agentes."),
-            ("DialectOS y Epoch", "Infraestructura para QA de dialectos del espanol y estimacion cuando la calidad del lenguaje y el juicio de tiempo necesitan revision explicita."),
-            ("OpenGlaze y devarch-framework", "Software de dominio y arqueologia de repos: quimica ceramica, diagnosticos de historial git, reportes HTML y handoff respaldado por evidencia."),
-            ("Innerscape", "Un sistema personal de trabajo para convertir reflexion, rutinas y apoyo de decisiones en algo suficientemente estructurado para usarse.")
+            ("DialectOS y Epoch", "Infraestructura para QA de dialectos del español y estimación cuando la calidad del lenguaje y el juicio de tiempo necesitan revisión explícita."),
+            ("OpenGlaze y AG4TE", "Software de dominio y arqueología de repos: química cerámica, diagnósticos de historial git, reportes HTML y handoff respaldado por evidencia."),
+            ("Innerscape", "Un sistema personal de trabajo para convertir reflexión, rutinas y apoyo de decisiones en algo suficientemente estructurado para usarse.")
         ],
         "signal_label": "Memoria operativa",
         "signal_title": "Disciplina empresarial, prueba de laboratorio.",
-        "signal_body": "La meta no es novedad por novedad. KyaniteLabs convierte flujos dificiles en artefactos que se pueden inspeccionar, probar, documentar y entregar a otra persona.",
+        "signal_body": "La meta no es novedad por novedad. KyaniteLabs convierte flujos difíciles en artefactos que se pueden inspeccionar, probar, documentar y entregar a otra persona.",
         "principles_title": "Lo que optimiza el laboratorio",
         "principles": [
-            ("Artefactos reales", "Los agentes deben tocar timelines, repos, archivos de idioma, modelos de estimacion, datos de dominio, docs y codigo funcionando."),
-            ("Prueba publica", "Un repo, nota de construccion, demo, captura, prueba o ruta de instalacion debe respaldar la afirmacion."),
-            ("Respeto por el dominio", "Quimica ceramica, dialectos del espanol, herramientas de video, estimaciones y sistemas de aprendizaje merecen interfaces especificas, no wrappers genericos de IA."),
-            ("Handoff usable", "El trabajo debe dejar comandos, ejemplos, notas o rutas de implementacion que sobrevivan la sesion original.")
+            ("Artefactos reales", "Los agentes deben tocar timelines, repos, archivos de idioma, modelos de estimación, datos de dominio, docs y código funcionando."),
+            ("Prueba pública", "Un repo, nota de construcción, demo, captura, prueba o ruta de instalación debe respaldar la afirmación."),
+            ("Respeto por el dominio", "Química cerámica, dialectos del español, herramientas de video, estimaciones y sistemas de aprendizaje merecen interfaces específicas, no wrappers genéricos de IA."),
+            ("Handoff usable", "El trabajo debe dejar comandos, ejemplos, notas o rutas de implementación que sobrevivan la sesión original.")
         ],
         "cta_title": "Trae una herramienta, flujo o build que necesita volverse usable.",
-        "cta_body": "Mejor fit: herramientas de Kyanite, servidores MCP, flujos de medios agenticos, QA de localizacion, diagnosticos de repos y superficies tecnicas de producto que necesitan implementacion.",
-        "primary_cta": "Enviar intake de implementacion",
+        "cta_body": "Mejor fit: herramientas de Kyanite, servidores MCP, flujos de medios agénticos, QA de localización, diagnósticos de repos y superficies técnicas de producto que necesitan implementación.",
+        "primary_cta": "Enviar intake de implementación",
         "secondary_cta": "Explorar los builds",
     },
 }
@@ -3717,50 +3474,50 @@ COMMON_ES_REPLACEMENTS = {
     "Support": "Soporte",
     "Shop": "Tienda",
     "Contact": "Contacto",
-    "About": "Sobre mi",
+    "About": "Sobre mí",
     "Home": "Inicio",
-    "Implementation Help": "Ayuda de implementacion",
+    "Implementation Help": "Ayuda de implementación",
     "Start Intake": "Enviar intake",
-    "Implementation Intake": "Intake de implementacion",
-    "Implementation": "Implementacion",
+    "Implementation Intake": "Intake de implementación",
+    "Implementation": "Implementación",
     "Creative dev lab": "Laboratorio creativo de desarrollo",
-    "Open-source tools, build notes, and learning in public.": "Herramientas open source, notas de construccion y aprendizaje en publico.",
+    "Open-source tools, build notes, and learning in public.": "Herramientas open source, notas de construcción y aprendizaje en público.",
     "Explore the builds": "Explorar los builds",
-    "Get implementation help": "Pedir ayuda de implementacion",
+    "Get implementation help": "Pedir ayuda de implementación",
     "Read the blog": "Leer las notas",
-    "Public Proof": "Prueba publica",
+    "Public Proof": "Prueba pública",
     "The projects are the proof.": "Los proyectos son la prueba.",
-    "Open the repo, inspect the artifact, and pick the Kyanite build closest to the blocker you want running in your environment.": "Abre el repo, inspecciona el artefacto y elige el build de Kyanite mas cercano al bloqueo que quieres hacer funcionar en tu entorno.",
+    "Open the repo, inspect the artifact, and pick the Kyanite build closest to the blocker you want running in your environment.": "Abre el repo, inspecciona el artefacto y elige el build de Kyanite más cercano al bloqueo que quieres hacer funcionar en tu entorno.",
     "Use The Proof": "Usar la prueba",
     "Choose the next move.": "Elige el siguiente paso.",
-    "Use the gallery as a map: install one of the tools, read the build context, or start with a smaller asset before a scoped implementation conversation.": "Usa la galeria como mapa: instala una herramienta, lee el contexto del build o empieza con un activo mas pequeno antes de una conversacion de implementacion por alcance.",
+    "Use the gallery as a map: install one of the tools, read the build context, or start with a smaller asset before a scoped implementation conversation.": "Usa la galería como mapa: instala una herramienta, lee el contexto del build o empieza con un activo más pequeño antes de una conversación de implementación por alcance.",
     "Scoped help": "Ayuda por alcance",
     "Get a project running": "Haz funcionar un proyecto",
-    "For builders who want Kinocut, Epoch, DialectOS, OpenGlaze, repo diagnostics, or another Kyanite build installed, adapted, and handed off cleanly.": "Para builders que quieren Kinocut, Epoch, DialectOS, OpenGlaze, diagnosticos de repo u otro build de Kyanite instalado, adaptado y entregado con claridad.",
-    "Install path, config, and first successful run": "Ruta de instalacion, config y primer run exitoso",
+    "For builders who want Kinocut, Epoch, DialectOS, OpenGlaze, repo diagnostics, or another Kyanite build installed, adapted, and handed off cleanly.": "Para builders que quieren Kinocut, Epoch, DialectOS, OpenGlaze, diagnósticos de repo u otro build de Kyanite instalado, adaptado y entregado con claridad.",
+    "Install path, config, and first successful run": "Ruta de instalación, config y primer run exitoso",
     "Adaptation to your repo, workflow, or operating constraints": "Adaptacion a tu repo, flujo o restricciones operativas",
-    "Documentation you can reuse after the call": "Documentacion que puedes reutilizar despues de la llamada",
+    "Documentation you can reuse after the call": "Documentación que puedes reutilizar después de la llamada",
     "Start intake": "Enviar intake",
     "Understand the build": "Entender el build",
-    "Read the notes behind the project: what the tool does, where it is useful, what still needs care, and how the implementation surface should behave.": "Lee las notas detras del proyecto: que hace la herramienta, donde sirve, que todavia requiere cuidado y como debe comportarse la superficie de implementacion.",
-    "MCP video editing, localization QA, and estimation notes": "Notas de video MCP, QA de localizacion y estimacion",
-    "Kinocut video editing, localization QA, and estimation notes": "Notas de video Kinocut, QA de localizacion y estimacion",
-    "Implementation checklists and product decisions": "Checklists de implementacion y decisiones de producto",
-    "Plain facts that make the build easier to evaluate": "Hechos claros que hacen mas facil evaluar el build",
+    "Read the notes behind the project: what the tool does, where it is useful, what still needs care, and how the implementation surface should behave.": "Lee las notas detrás del proyecto: qué hace la herramienta, dónde sirve, que todavía requiere cuidado y cómo debe comportarse la superficie de implementación.",
+    "MCP video editing, localization QA, and estimation notes": "Notas de video MCP, QA de localización y estimación",
+    "Kinocut video editing, localization QA, and estimation notes": "Notas de video Kinocut, QA de localización y estimación",
+    "Implementation checklists and product decisions": "Checklists de implementación y decisiones de producto",
+    "Plain facts that make the build easier to evaluate": "Hechos claros que hacen más fácil evaluar el build",
     "Read lab notes": "Leer notas",
     "Assets": "Activos",
-    "Start smaller": "Empieza mas pequeno",
-    "Use templates, workflows, and operator assets when you do not need a full implementation pass yet but want fewer blank-page starts.": "Usa plantillas, flujos y activos de operador cuando todavia no necesitas una implementacion completa pero quieres menos comienzos desde pagina en blanco.",
-    "Claude Code workflows and productization templates": "Flujos de Claude Code y plantillas de productizacion",
-    "Useful before a scoped implementation request": "Util antes de un pedido de implementacion por alcance",
+    "Start smaller": "Empieza más pequeño",
+    "Use templates, workflows, and operator assets when you do not need a full implementation pass yet but want fewer blank-page starts.": "Usa plantillas, flujos y activos de operador cuando todavía no necesitas una implementación completa pero quieres menos comienzos desde página en blanco.",
+    "Claude Code workflows and productization templates": "Flujos de Claude Code y plantillas de productización",
+    "Useful before a scoped implementation request": "Útil antes de un pedido de implementación por alcance",
     "Lower-commitment entry point for builders": "Entrada de menor compromiso para builders",
     "Latest Lab Notes": "Notas recientes",
-    "The thinking should make the tools easier to trust.": "El pensamiento debe hacer que las herramientas sean mas confiables.",
-    "Build logs and implementation notes show where a tool works, where it is rough, and what it takes to use it well.": "Los logs de construccion y notas de implementacion muestran donde funciona una herramienta, donde esta rough y que hace falta para usarla bien.",
+    "The thinking should make the tools easier to trust.": "El pensamiento debe hacer que las herramientas sean más confiables.",
+    "Build logs and implementation notes show where a tool works, where it is rough, and what it takes to use it well.": "Los logs de construcción y notas de implementación muestran dónde funciona una herramienta, donde está rough y qué hace falta para usarla bien.",
     "Read all notes": "Leer todas las notas",
     "The repos are the lab notebook and the product shelf.": "Los repos son el cuaderno de laboratorio y la vitrina de producto.",
     "Blog // Lab Notes": "Notas // Laboratorio",
-    "The thinking should be as public as the tools.": "El pensamiento debe ser tan publico como las herramientas.",
+    "The thinking should be as public as the tools.": "El pensamiento debe ser tan público como las herramientas.",
     "Build. Learn. Publish.": "Construir. Aprender. Publicar.",
     "Operating Model": "Modelo operativo",
     "Products + Support": "Productos + soporte",
@@ -3769,52 +3526,52 @@ COMMON_ES_REPLACEMENTS = {
     "Your name": "Tu nombre",
     "Email address": "Email",
     "Context": "Contexto",
-    "Start the conversation": "Iniciar la conversacion",
+    "Start the conversation": "Iniciar la conversación",
     "Sending…": "Enviando...",
-    "Message sent. Kyanite will review the context and reply if there is a real fit.": "Mensaje enviado. Kyanite revisara el contexto y respondera si hay buen fit.",
+    "Message sent. Kyanite will review the context and reply if there is a real fit.": "Mensaje enviado. Kyanite revisará el contexto y responderá si hay buen fit.",
     "Network error. Please email info@kyanitelabs.tech.": "Error de red. Escribe a info@kyanitelabs.tech.",
     "Blog / Lab Notes": "Notas de laboratorio",
-    "Published lab notes only.": "Solo notas publicadas despues de construir.",
-    "Public Proof Inputs": "Entradas de prueba publica",
+    "Published lab notes only.": "Solo notas publicadas después de construir.",
+    "Public Proof Inputs": "Entradas de prueba pública",
     "The repos are the lab notebook.": "Los repos son el cuaderno de laboratorio.",
     "Operator assets": "Activos de operador",
     "Operator assets for agent-native teams.": "Activos de operador para equipos agent-native.",
     "View details": "Ver detalles",
-    "What this is": "Que es",
-    "What's included": "Que incluye",
+    "What this is": "Qué es",
+    "What's included": "Qué incluye",
     "Questions buyers ask": "Preguntas frecuentes",
-    "Instant download": "Descarga instantanea",
+    "Instant download": "Descarga instantánea",
     "Buy on Ko-fi": "Comprar en Ko-fi",
     "Back to shop": "Volver a la tienda",
-    "30-day refund guarantee.": "Garantia de reembolso de 30 dias.",
-    "Paid implementation help": "Ayuda pagada de implementacion",
+    "30-day refund guarantee.": "Garantía de reembolso de 30 días.",
+    "Paid implementation help": "Ayuda pagada de implementación",
     "Use the tools without doing every setup step alone.": "Usa las herramientas sin hacer cada paso de setup en soledad.",
-    "Start implementation intake": "Enviar intake de implementacion",
+    "Start implementation intake": "Enviar intake de implementación",
     "Email Kyanite": "Escribir a Kyanite",
-    "What we check": "Que revisamos",
-    "What you get": "Que recibes",
+    "What we check": "Qué revisamos",
+    "What you get": "Qué recibes",
     "Exact Help": "Ayuda concreta",
     "What Kyanite can help you do.": "Lo que Kyanite puede ayudarte a hacer.",
     "Install and configure": "Instalar y configurar",
     "Adapt the workflow": "Adaptar el flujo",
     "Advise and hand off": "Asesorar y dejar handoff",
-    "Why this exists": "Por que existe",
+    "Why this exists": "Por qué existe",
     "Kyanite already builds the tools.": "Kyanite ya construye las herramientas.",
     "Best fit": "Mejor fit",
-    "Structured implementation intake": "Intake estructurado de implementacion",
-    "Tell Kyanite what you want help using.": "Dile a Kyanite que quieres ayuda para usar.",
+    "Structured implementation intake": "Intake estructurado de implementación",
+    "Tell Kyanite what you want help using.": "Dile a Kyanite qué quieres ayuda para usar.",
     "Name": "Nombre",
     "Email": "Email",
     "Company / Project": "Empresa / Proyecto",
     "Kyanite tool / source / demo URL(s)": "Herramienta Kyanite / fuente / URL(s) de demo",
     "Tool / workflow summary": "Resumen de herramienta / flujo",
-    "Biggest implementation pain": "Mayor dolor de implementacion",
-    "What would make this worth paying for?": "Que haria que esto valga la pena pagar?",
-    "Send implementation intake": "Enviar intake de implementacion",
-    "What happens next": "Que pasa despues",
-    "Kyanite reads the artifact before selling the fix.": "Kyanite lee el artefacto antes de vender la solucion.",
-    "Implementation intake sent. Kyanite will review it and follow up.": "Intake enviado. Kyanite lo revisara y dara seguimiento.",
-    "Something went wrong. Email info@kyanitelabs.tech.": "Algo salio mal. Escribe a info@kyanitelabs.tech.",
+    "Biggest implementation pain": "Mayor dolor de implementación",
+    "What would make this worth paying for?": "¿Qué haría que valga la pena pagar?",
+    "Send implementation intake": "Enviar intake de implementación",
+    "What happens next": "Que pasa después",
+    "Kyanite reads the artifact before selling the fix.": "Kyanite lee el artefacto antes de vender la solución.",
+    "Implementation intake sent. Kyanite will review it and follow up.": "Intake enviado. Kyanite lo revisará y dará seguimiento.",
+    "Something went wrong. Email info@kyanitelabs.tech.": "Algo salió mal. Escribe a info@kyanitelabs.tech.",
     "Work with Kyanite": "Trabajar con Kyanite",
     "Operator Assets": "Activos de operador",
     "More tools in development.": "Más herramientas en desarrollo.",
@@ -3842,64 +3599,64 @@ COMMON_ES_REPLACEMENTS = {
     "Fit boundary": "Límite de fit",
     "Get help using the tool.": "Recibe ayuda para usar la herramienta.",
     "Get the tool working.": "Haz funcionar la herramienta.",
-    "If this post describes a Kyanite tool or result you need in your real environment, implementation help is the paid path: setup, advising, docs, examples, and a usable handoff.": "Si esta nota describe una herramienta o resultado Kyanite que necesitas en tu entorno real, la ayuda de implementacion es la ruta pagada: setup, asesoria, docs, ejemplos y un handoff usable.",
-    "Kyanite offers help grounded in its tools, products, and build practice. Broader consulting routes through PuenteWorks.": "Kyanite ofrece ayuda basada en sus herramientas, productos y practica de construccion. La consultoria mas amplia se enruta por PuenteWorks.",
+    "If this post describes a Kyanite tool or result you need in your real environment, implementation help is the paid path: setup, advising, docs, examples, and a usable handoff.": "Si esta nota describe una herramienta o resultado Kyanite que necesitas en tu entorno real, la ayuda de implementación es la ruta pagada: setup, asesoría, docs, ejemplos y un handoff usable.",
+    "Kyanite offers help grounded in its tools, products, and build practice. Broader consulting routes through PuenteWorks.": "Kyanite ofrece ayuda basada en sus herramientas, productos y práctica de construcción. La consultoría más amplia se enruta por PuenteWorks.",
     "The repos are proof before the pitch.": "Los repos son prueba antes del pitch.",
-    "Public repositories show what Kyanite builds, learns, breaks, fixes, and releases. The paid path helps people get those tools working in real environments.": "Los repositorios publicos muestran lo que Kyanite construye, aprende, rompe, arregla y publica. La ruta pagada ayuda a que esas herramientas funcionen en entornos reales.",
-    "See implementation help": "Ver ayuda de implementacion",
-    "Brand boundary": "Limite de marca",
-    "More Lab Notes": "Mas notas de laboratorio",
+    "Public repositories show what Kyanite builds, learns, breaks, fixes, and releases. The paid path helps people get those tools working in real environments.": "Los repositorios públicos muestran lo que Kyanite construye, aprende, rompe, arregla y pública. La ruta pagada ayuda a que esas herramientas funcionen en entornos reales.",
+    "See implementation help": "Ver ayuda de implementación",
+    "Brand boundary": "Límite de marca",
+    "More Lab Notes": "Más notas de laboratorio",
     "Keep following the system.": "Sigue el sistema.",
     "All assets": "Todos los activos",
-    "Public repos": "Repos publicos",
+    "Public repos": "Repos públicos",
     "Project Conversation": "Conversacion de proyecto",
-    "Implementation and Advising": "Implementacion y asesoria",
-    "Open-source proof and paid implementation help for getting AI tools working in real environments.": "Prueba open source y ayuda pagada de implementacion para hacer funcionar herramientas de IA en entornos reales.",
+    "Implementation and Advising": "Implementación y asesoría",
+    "Open-source proof and paid implementation help for getting AI tools working in real environments.": "Prueba open source y ayuda pagada de implementación para hacer funcionar herramientas de IA en entornos reales.",
     "KyaniteLabs — Get AI Tools Working in Real Workflows": "KyaniteLabs — Herramientas de IA funcionando en flujos reales",
     "KyaniteLabs — Get AI Tools Working": "KyaniteLabs — Herramientas de IA funcionando",
-    "KyaniteLabs helps builders and teams get open-source AI tools, MCP systems, media pipelines, localization QA, and repo diagnostics working in their real environment.": "KyaniteLabs ayuda a builders y equipos a implementar herramientas de IA open source, sistemas MCP, medios, localizacion y diagnosticos de repos.",
-    "Open-source AI tools, MCP systems, media pipelines, localization QA, and repo diagnostics made usable in real workflows.": "Herramientas de IA open source, sistemas MCP, pipelines de medios, QA de localizacion y diagnosticos de repos hechos usables en flujos reales.",
-    "Implementation Help — Get Kyanite Tools Working": "Ayuda de implementacion — Haz funcionar herramientas Kyanite",
-    "Paid implementation and advising that helps builders install, adapt, understand, and hand off KyaniteLabs tools in real workflows.": "Implementacion y asesoria pagada para instalar, adaptar, entender y entregar herramientas KyaniteLabs en flujos reales.",
-    "Get help turning KyaniteLabs tools into a working setup instead of doing every install, adaptation, and handoff step alone.": "Recibe ayuda para convertir herramientas KyaniteLabs en un setup funcional sin hacer cada paso de instalacion, adaptacion y handoff en soledad.",
+    "KyaniteLabs helps builders and teams get open-source AI tools, MCP systems, media pipelines, localization QA, and repo diagnostics working in their real environment.": "KyaniteLabs ayuda a builders y equipos a implementar herramientas de IA open source, sistemas MCP, medios, localización y diagnósticos de repos.",
+    "Open-source AI tools, MCP systems, media pipelines, localization QA, and repo diagnostics made usable in real workflows.": "Herramientas de IA open source, sistemas MCP, pipelines de medios, QA de localización y diagnósticos de repos hechos usables en flujos reales.",
+    "Implementation Help — Get Kyanite Tools Working": "Ayuda de implementación — Haz funcionar herramientas Kyanite",
+    "Paid implementation and advising that helps builders install, adapt, understand, and hand off KyaniteLabs tools in real workflows.": "Implementación y asesoría pagada para instalar, adaptar, entender y entregar herramientas KyaniteLabs en flujos reales.",
+    "Get help turning KyaniteLabs tools into a working setup instead of doing every install, adaptation, and handoff step alone.": "Recibe ayuda para convertir herramientas KyaniteLabs en un setup funcional sin hacer cada paso de instalación, adaptación y handoff en soledad.",
     "Paid outcome help": "Ayuda pagada para llegar al resultado",
     "Get the tool working without doing every setup step alone.": "Haz funcionar la herramienta sin hacer cada paso de setup en soledad.",
     "KyaniteLabs is operated by Simon Gonzalez De Cruz / PuenteWorks.": "KyaniteLabs es operado por Simon Gonzalez De Cruz / PuenteWorks.",
-    "Most Kyanite products are open source. Paid implementation helps you install the tool, adapt it to your environment, understand the tradeoffs, and leave with a usable handoff.": "La mayoria de los productos Kyanite son open source. La implementacion pagada te ayuda a instalar la herramienta, adaptarla a tu entorno, entender los tradeoffs y salir con un handoff usable.",
-    "What result you need from the Kyanite tool": "Que resultado necesitas de la herramienta Kyanite",
-    "Your machine, stack, constraints, and current blocker": "Tu maquina, stack, restricciones y bloqueo actual",
-    "Install path, examples, checks, and handoff needs": "Ruta de instalacion, ejemplos, checks y necesidades de handoff",
-    "A practical path to the working result": "Una ruta practica hacia el resultado funcionando",
-    "Good fit when you want the outcome from a Kyanite tool or workflow instead of doing every setup, adaptation, and handoff step alone. Broader consulting belongs under PuenteWorks.": "Buen fit cuando quieres el resultado de una herramienta o flujo Kyanite sin hacer cada paso de setup, adaptacion y handoff en soledad. La consultoria mas amplia pertenece a PuenteWorks.",
+    "Most Kyanite products are open source. Paid implementation helps you install the tool, adapt it to your environment, understand the tradeoffs, and leave with a usable handoff.": "La mayoría de los productos Kyanite son open source. La implementación pagada te ayuda a instalar la herramienta, adaptarla a tu entorno, entender los tradeoffs y salir con un handoff usable.",
+    "What result you need from the Kyanite tool": "Qué resultado necesitas de la herramienta Kyanite",
+    "Your machine, stack, constraints, and current blocker": "Tu máquina, stack, restricciones y bloqueo actual",
+    "Install path, examples, checks, and handoff needs": "Ruta de instalación, ejemplos, checks y necesidades de handoff",
+    "A practical path to the working result": "Una ruta práctica hacia el resultado funcionando",
+    "Good fit when you want the outcome from a Kyanite tool or workflow instead of doing every setup, adaptation, and handoff step alone. Broader consulting belongs under PuenteWorks.": "Buen fit cuando quieres el resultado de una herramienta o flujo Kyanite sin hacer cada paso de setup, adaptación y handoff en soledad. La consultoría más amplia pertenece a PuenteWorks.",
     "What Kyanite can help you get working.": "Lo que Kyanite puede ayudarte a hacer funcionar.",
-    "The goal is practical implementation. You should leave closer to a tool you can actually use.": "La meta es implementacion practica. Debes salir mas cerca de una herramienta que realmente puedas usar.",
+    "The goal is practical implementation. You should leave closer to a tool you can actually use.": "La meta es implementación práctica. Debes salir más cerca de una herramienta que realmente puedas usar.",
     "Adapt it to the real workflow": "Adaptarlo al flujo real",
     "Understand tradeoffs and hand off": "Entender tradeoffs y dejar handoff",
     "Kyanite already builds the proof.": "Kyanite ya construye la prueba.",
-    "The paid support exists so people can reach the outcome faster, not just admire the repo.": "El apoyo pagado existe para que las personas lleguen al resultado mas rapido, no solo para admirar el repo.",
+    "The paid support exists so people can reach the outcome faster, not just admire the repo.": "El apoyo pagado existe para que las personas lleguen al resultado más rápido, no solo para admirar el repo.",
     "People who want Kinocut, Epoch, DialectOS, openglaze, or a Kyanite workflow working in their environment.": "Personas que quieren Kinocut, Epoch, DialectOS, openglaze o un flujo Kyanite funcionando en su entorno.",
-    "Tell KyaniteLabs what result you need from a tool, repo, media pipeline, localization QA pass, or diagnostic so the next step can be scoped.": "Dile a KyaniteLabs que resultado necesitas de una herramienta, repo, pipeline de medios, pase de QA de localizacion o diagnostico para poder definir el siguiente paso.",
-    "Tell Kyanite what you need working.": "Dile a Kyanite que necesitas hacer funcionar.",
-    "This gives Kyanite enough context to decide whether the tool, repo, media pipeline, localization QA pass, or diagnostic can be moved toward a working handoff. It does not charge, publish, or commit you to a scope.": "Esto da a Kyanite suficiente contexto para decidir si la herramienta, repo, pipeline de medios, pase de QA de localizacion o diagnostico puede avanzar hacia un handoff funcional. No cobra, publica ni te compromete a un alcance.",
-    "Kyanite reads the context before selling the fix.": "Kyanite lee el contexto antes de vender la solucion.",
-    "If this fits a Kyanite tool path, you will get a grounded next step. If it belongs under broader PuenteWorks consulting, the response will route it there instead of forcing a technical scope.": "Si encaja con una ruta de herramienta Kyanite, recibiras un siguiente paso concreto. Si pertenece a consultoria mas amplia de PuenteWorks, la respuesta lo enrutara ahi en vez de forzar un alcance tecnico.",
+    "Tell KyaniteLabs what result you need from a tool, repo, media pipeline, localization QA pass, or diagnostic so the next step can be scoped.": "Dile a KyaniteLabs que resultado necesitas de una herramienta, repo, pipeline de medios, pase de QA de localización o diagnóstico para poder definir el siguiente paso.",
+    "Tell Kyanite what you need working.": "Dile a Kyanite qué necesitas hacer funcionar.",
+    "This gives Kyanite enough context to decide whether the tool, repo, media pipeline, localization QA pass, or diagnostic can be moved toward a working handoff. It does not charge, publish, or commit you to a scope.": "Esto da a Kyanite suficiente contexto para decidir si la herramienta, repo, pipeline de medios, pase de QA de localización o diagnóstico puede avanzar hacia un handoff funcional. No cobra, pública ni te compromete a un alcance.",
+    "Kyanite reads the context before selling the fix.": "Kyanite lee el contexto antes de vender la solución.",
+    "If this fits a Kyanite tool path, you will get a grounded next step. If it belongs under broader PuenteWorks consulting, the response will route it there instead of forcing a technical scope.": "Si encaja con una ruta de herramienta Kyanite, recibirás un siguiente paso concreto. Si pertenece a consultoría más amplia de PuenteWorks, la respuesta lo enrutará ahí en vez de forzar un alcance técnico.",
     "Best with source, demo, docs, product notes, logs, or current blocker evidence.": "Funciona mejor con fuente, demo, docs, notas de producto, logs o evidencia del bloqueo actual.",
     "KyaniteLabs — Creative Dev Lab for Open Source AI Tools": "KyaniteLabs — Laboratorio creativo para herramientas de IA open source",
     "KyaniteLabs — Creative Dev Lab for Open Source AI Herramientas": "KyaniteLabs — Laboratorio creativo para herramientas de IA open source",
     "KyaniteLabs — Creative Dev Lab for AI Tools": "KyaniteLabs — Laboratorio creativo para herramientas de IA",
     "KyaniteLabs — Creative Dev Lab for AI Herramientas": "KyaniteLabs — Laboratorio creativo para herramientas de IA",
-    "Open-source AI tools, MCP servers, media systems, learning experiments, products, and build notes.": "Herramientas de IA open source, servidores MCP, sistemas de medios, experimentos de aprendizaje, productos y notas de construccion.",
-    "KyaniteLabs is Simon Gonzalez De Cruz's creative development lab for open-source AI tools, MCP servers, media systems, learning experiments, products, and build notes.": "KyaniteLabs es el laboratorio creativo de Simon Gonzalez De Cruz para herramientas de IA open source, servidores MCP, sistemas de medios, experimentos de aprendizaje, productos y notas de construccion.",
-    "What does Kyanite implementation help include?": "Que incluye la ayuda de implementacion de Kyanite?",
-    "It can include installing and configuring Kyanite tools, adapting workflows, advising on setup, writing docs and examples, and leaving a usable handoff.": "Puede incluir instalacion y configuracion de herramientas Kyanite, adaptacion de flujos, asesoria de setup, docs, ejemplos y un handoff usable.",
-    "Who is implementation help for?": "Para quien es la ayuda de implementacion?",
-    "It is for people who want help using or adapting Kyanite-built tools such as Kinocut, Epoch, DialectOS, openglaze, and developer-learning diagnostics.": "Es para personas que quieren ayuda usando o adaptando herramientas Kyanite como Kinocut, Epoch, DialectOS, openglaze y diagnosticos de aprendizaje.",
-    "Which Kyanite tool or workflow do you want help with? What are you trying to do with it?": "Con que herramienta o flujo de Kyanite quieres ayuda? Que quieres lograr con eso?",
-    "What is confusing, broken, too technical, undocumented, hard to install, or hard to adapt?": "Que es confuso, roto, demasiado tecnico, indocumentado, dificil de instalar o dificil de adaptar?",
-    "Installed tool, adapted workflow, docs, examples, training call, integration plan, localization QA, media pipeline, etc.": "Herramienta instalada, flujo adaptado, docs, ejemplos, llamada de entrenamiento, plan de integracion, QA de localizacion, pipeline de medios, etc.",
-    "If this fits a Kyanite tool path, you will get a grounded next step. If it belongs under broader PuenteWorks consulting, Kyanite will say that instead of pretending.": "Si encaja con una ruta de herramienta Kyanite, recibiras un siguiente paso concreto. Si pertenece a una consultoria mas amplia de PuenteWorks, Kyanite lo dira en vez de fingir.",
-    "No automatic charge.": "Sin cobro automatico.",
-    "No public posting without permission.": "Nada se publica sin permiso.",
+    "Open-source AI tools, MCP servers, media systems, learning experiments, products, and build notes.": "Herramientas de IA open source, servidores MCP, sistemas de medios, experimentos de aprendizaje, productos y notas de construcción.",
+    "KyaniteLabs is Simon Gonzalez De Cruz's creative development lab for open-source AI tools, MCP servers, media systems, learning experiments, products, and build notes.": "KyaniteLabs es el laboratorio creativo de Simon Gonzalez De Cruz para herramientas de IA open source, servidores MCP, sistemas de medios, experimentos de aprendizaje, productos y notas de construcción.",
+    "What does Kyanite implementation help include?": "Qué incluye la ayuda de implementación de Kyanite?",
+    "It can include installing and configuring Kyanite tools, adapting workflows, advising on setup, writing docs and examples, and leaving a usable handoff.": "Puede incluir instalación y configuración de herramientas Kyanite, adaptación de flujos, asesoría de setup, docs, ejemplos y un handoff usable.",
+    "Who is implementation help for?": "Para quién es la ayuda de implementación?",
+    "It is for people who want help using or adapting Kyanite-built tools such as Kinocut, Epoch, DialectOS, openglaze, and developer-learning diagnostics.": "Es para personas que quieren ayuda usando o adaptando herramientas Kyanite como Kinocut, Epoch, DialectOS, openglaze y diagnósticos de aprendizaje.",
+    "Which Kyanite tool or workflow do you want help with? What are you trying to do with it?": "Con qué herramienta o flujo de Kyanite quieres ayuda? Que quieres lograr con eso?",
+    "What is confusing, broken, too technical, undocumented, hard to install, or hard to adapt?": "Qué es confuso, roto, demasiado técnico, indocumentado, difícil de instalar o difícil de adaptar?",
+    "Installed tool, adapted workflow, docs, examples, training call, integration plan, localization QA, media pipeline, etc.": "Herramienta instalada, flujo adaptado, docs, ejemplos, llamada de entrenamiento, plan de integración, QA de localización, pipeline de medios, etc.",
+    "If this fits a Kyanite tool path, you will get a grounded next step. If it belongs under broader PuenteWorks consulting, Kyanite will say that instead of pretending.": "Si encaja con una ruta de herramienta Kyanite, recibirás un siguiente paso concreto. Si pertenece a una consultoría más amplia de PuenteWorks, Kyanite lo dirá en vez de fingir.",
+    "No automatic charge.": "Sin cobro automático.",
+    "No public posting without permission.": "Nada se pública sin permiso.",
     "Best with source, demo, docs, product notes, logs, or workflow evidence.": "Funciona mejor con fuente, demo, docs, notas de producto, logs o evidencia del flujo.",
 }
 
@@ -3933,193 +3690,193 @@ LANDING_ES_REPLACEMENTS = {
     '>Git history<': '>Historial de git<',
     '>Friction<': '>Fricción<',
     '>Model choice<': '>Elección de modelo<',
-    "Implementation help for useful AI tools": "Ayuda de implementacion para herramientas de IA utiles",
-    "Get the build working without losing days to setup, integration, and handoff.": "Haz funcionar el build sin perder dias en setup, integracion y handoff.",
-    "KyaniteLabs turns open-source AI tools, MCP servers, media systems, localization QA, and repo diagnostics into usable working setups.": "KyaniteLabs convierte herramientas de IA open source, servidores MCP, sistemas de medios, QA de localizacion y diagnosticos de repos en setups funcionales y usables.",
-    "The public repos stay inspectable. The paid path helps you install, adapt, understand, and hand off the tool in your real environment.": "Los repos publicos siguen siendo inspeccionables. La ruta pagada te ayuda a instalar, adaptar, entender y entregar la herramienta en tu entorno real.",
+    "Implementation help for useful AI tools": "Ayuda de implementación para herramientas de IA útiles",
+    "Get the build working without losing days to setup, integration, and handoff.": "Haz funcionar el build sin perder días en setup, integración y handoff.",
+    "KyaniteLabs turns open-source AI tools, MCP servers, media systems, localization QA, and repo diagnostics into usable working setups.": "KyaniteLabs convierte herramientas de IA open source, servidores MCP, sistemas de medios, QA de localización y diagnósticos de repos en setups funcionales y usables.",
+    "The public repos stay inspectable. The paid path helps you install, adapt, understand, and hand off the tool in your real environment.": "Los repos públicos siguen siendo inspeccionables. La ruta pagada te ayuda a instalar, adaptar, entender y entregar la herramienta en tu entorno real.",
     "See working proof": "Ver prueba funcionando",
     "Get it working": "Hacerlo funcionar",
     "Working setup": "Setup funcionando",
-    "instead of repo archaeology": "en vez de arqueologia de repos",
+    "instead of repo archaeology": "en vez de arqueología de repos",
     "Clear handoff": "Handoff claro",
-    "after install and adaptation": "despues de instalacion y adaptacion",
+    "after install and adaptation": "después de instalación y adaptación",
     "proof people can inspect": "prueba que se puede inspeccionar",
     "Turn AI video tools into something you can actually run.": "Convierte herramientas de video con IA en algo que realmente puedas ejecutar.",
-    "Kyanite builds from real creative and technical bottlenecks: tools that edit video, estimate work, check localization quality, inspect repos, and leave docs/tests so the setup survives beyond the first chat.": "Kyanite construye desde bloqueos creativos y tecnicos reales: herramientas que editan video, estiman trabajo, revisan calidad de localizacion, inspeccionan repos y dejan docs/pruebas para que el setup sobreviva mas alla del primer chat.",
-    "stuck useful workflow": "flujo util bloqueado",
+    "Kyanite builds from real creative and technical bottlenecks: tools that edit video, estimate work, check localization quality, inspect repos, and leave docs/tests so the setup survives beyond the first chat.": "Kyanite construye desde bloqueos creativos y técnicos reales: herramientas que editan video, estiman trabajo, revisan calidad de localización, inspeccionan repos y dejan docs/pruebas para que el setup sobreviva más allá del primer chat.",
+    "stuck useful workflow": "flujo útil bloqueado",
     "constraints + taste + proof": "restricciones + gusto + prueba",
     "MCP / CLI / app / docs": "MCP / CLI / app / docs",
     "usable tool in context": "herramienta usable en contexto",
     "Proof you can inspect before asking for help.": "Prueba que puedes inspeccionar antes de pedir ayuda.",
-    "The repos show what exists, what each tool does, and whether it is worth installing, adapting, or bringing into a paid implementation path.": "Los repos muestran que existe, que hace cada herramienta y si vale la pena instalarla, adaptarla o llevarla a una ruta pagada de implementacion.",
-    "The thinking should make the tool easier to trust.": "El pensamiento debe hacer que la herramienta sea mas facil de confiar.",
-    "Build logs, implementation notes, product decisions, and postmortems show where a tool works, where it is rough, and what it takes to use it well.": "Logs de construccion, notas de implementacion, decisiones de producto y postmortems muestran donde funciona una herramienta, donde esta rough y que hace falta para usarla bien.",
+    "The repos show what exists, what each tool does, and whether it is worth installing, adapting, or bringing into a paid implementation path.": "Los repos muestran qué existe, qué hace cada herramienta y si vale la pena instalarla, adaptarla o llevarla a una ruta pagada de implementación.",
+    "The thinking should make the tool easier to trust.": "El pensamiento debe hacer que la herramienta sea más fácil de confiar.",
+    "Build logs, implementation notes, product decisions, and postmortems show where a tool works, where it is rough, and what it takes to use it well.": "Logs de construcción, notas de implementación, decisiones de producto y postmortems muestran dónde funciona una herramienta, donde está rough y qué hace falta para usarla bien.",
     "Outcome Model": "Modelo de resultado",
-    "Make the useful thing usable.": "Hacer usable lo util.",
-    "The pattern is simple: start from a real bottleneck, build a tool around it, document the tradeoffs, and help people get the result working in their own context.": "El patron es simple: empezar con un bloqueo real, construir una herramienta alrededor, documentar los tradeoffs y ayudar a que la gente haga funcionar el resultado en su propio contexto.",
+    "Make the useful thing usable.": "Hacer usable lo útil.",
+    "The pattern is simple: start from a real bottleneck, build a tool around it, document the tradeoffs, and help people get the result working in their own context.": "El patrón es simple: empezar con un bloqueo real, construir una herramienta alrededor, documentar los tradeoffs y ayudar a que la gente haga funcionar el resultado en su propio contexto.",
     "Start from a real blocker": "Empezar con un bloqueo real",
-    "Video editing, estimation, localization, glaze math, repo learning, and personal systems become worth building only when they remove a real delay, risk, or confusion.": "Video, estimacion, localizacion, calculo de esmaltes, aprendizaje de repos y sistemas personales solo valen la pena cuando quitan una demora, riesgo o confusion real.",
+    "Video editing, estimation, localization, glaze math, repo learning, and personal systems become worth building only when they remove a real delay, risk, or confusion.": "Video, estimación, localización, calculo de esmaltes, aprendizaje de repos y sistemas personales solo valen la pena cuando quitan una demora, riesgo o confusion real.",
     "Make the result inspectable": "Hacer inspeccionable el resultado",
-    "Shape the MCP, CLI, app, README, examples, screenshots, tests, metadata, and AI-readable discovery layer so a buyer can understand what they are getting.": "Da forma al MCP, CLI, app, README, ejemplos, capturas, pruebas, metadata y capa legible para IA para que un comprador entienda que esta recibiendo.",
+    "Shape the MCP, CLI, app, README, examples, screenshots, tests, metadata, and AI-readable discovery layer so a buyer can understand what they are getting.": "Da forma al MCP, CLI, app, README, ejemplos, capturas, pruebas, metadata y capa legible para IA para que un comprador entienda que está recibiendo.",
     "Help people reach the outcome": "Ayudar a llegar al resultado",
-    "Keep the tools open where possible, then sell practical setup, adaptation, and advising when someone wants the result without doing every step alone.": "Mantener abiertas las herramientas cuando sea posible, y vender setup, adaptacion y asesoria practica cuando alguien quiere el resultado sin hacer cada paso en soledad.",
-    "Open-source proof. Paid help to reach the result faster.": "Prueba open source. Ayuda pagada para llegar al resultado mas rapido.",
-    "Paid work helps people get Kyanite tools, products, workflows, and artifacts installed, adapted, documented, and usable.": "El trabajo pagado ayuda a que herramientas, productos, flujos y artefactos de Kyanite queden instalados, adaptados, documentados y usables.",
-    "MCP servers, CLIs, domain tools, experiments, and build notes that help builders judge whether a tool can solve their problem before they pay for help.": "Servidores MCP, CLIs, herramientas de dominio, experimentos y notas de construccion que ayudan a builders a juzgar si una herramienta puede resolver su problema antes de pagar ayuda.",
+    "Keep the tools open where possible, then sell practical setup, adaptation, and advising when someone wants the result without doing every step alone.": "Mantener abiertas las herramientas cuando sea posible, y vender setup, adaptación y asesoría práctica cuando alguien quiere el resultado sin hacer cada paso en soledad.",
+    "Open-source proof. Paid help to reach the result faster.": "Prueba open source. Ayuda pagada para llegar al resultado más rápido.",
+    "Paid work helps people get Kyanite tools, products, workflows, and artifacts installed, adapted, documented, and usable.": "El trabajo pagado ayuda a qué herramientas, productos, flujos y artefactos de Kyanite queden instalados, adaptados, documentados y usables.",
+    "MCP servers, CLIs, domain tools, experiments, and build notes that help builders judge whether a tool can solve their problem before they pay for help.": "Servidores MCP, CLIs, herramientas de dominio, experimentos y notas de construcción que ayudan a builders a juzgar si una herramienta puede resolver su problema antes de pagar ayuda.",
     "Repos, docs, examples, release notes, and demos that reduce guesswork": "Repos, docs, ejemplos, notas de release y demos que reducen conjeturas",
-    "Public proof before a paid implementation conversation": "Prueba publica antes de una conversacion de implementacion pagada",
-    "For people who want the outcome from a Kyanite tool without spending days on setup, adaptation, docs, or integration alone.": "Para personas que quieren el resultado de una herramienta Kyanite sin pasar dias en setup, adaptacion, docs o integracion en soledad.",
+    "Public proof before a paid implementation conversation": "Prueba pública antes de una conversación de implementación pagada",
+    "For people who want the outcome from a Kyanite tool without spending days on setup, adaptation, docs, or integration alone.": "Para personas que quieren el resultado de una herramienta Kyanite sin pasar días en setup, adaptación, docs o integración en soledad.",
     "Get the tool installed, configured, and checked": "Dejar la herramienta instalada, configurada y revisada",
     "Adapt it to the workflow and tradeoffs that matter": "Adaptarla al flujo y tradeoffs que importan",
-    "A repeatable path for turning short-form clips into publishable video, captions, audio handoff, review loops, and durable proof assets.": "Una ruta repetible para convertir clips cortos en video publicable, captions, handoff de audio, ciclos de revision y activos de prueba durables.",
-    "Help finding and fixing Spanish that would confuse, flatten, or embarrass users across docs, app strings, support macros, or locale files.": "Ayuda para encontrar y corregir espanol que podria confundir, aplanar o avergonzar a usuarios en docs, textos de app, macros de soporte o archivos de locale.",
-    "A source-history diagnostic for AI-assisted developers who want to stop repeating the same mistakes and choose the next practice loop with evidence.": "Un diagnostico de historial de fuente para desarrolladores asistidos por IA que quieren dejar de repetir los mismos errores y elegir el siguiente ciclo de practica con evidencia.",
-    "Downloadable prompts, repo structures, Claude Code workflows, and implementation templates for builders who want fewer blank-page starts.": "Prompts descargables, estructuras de repo, flujos de Claude Code y plantillas de implementacion para builders que quieren menos comienzos desde pagina en blanco.",
+    "A repeatable path for turning short-form clips into publishable video, captions, audio handoff, review loops, and durable proof assets.": "Una ruta repetible para convertir clips cortos en video publicable, captions, handoff de audio, ciclos de revisión y activos de prueba durables.",
+    "Help finding and fixing Spanish that would confuse, flatten, or embarrass users across docs, app strings, support macros, or locale files.": "Ayuda para encontrar y corregir español que podria confundir, aplanar o avergonzar a usuarios en docs, textos de app, macros de soporte o archivos de locale.",
+    "A source-history diagnostic for AI-assisted developers who want to stop repeating the same mistakes and choose the next practice loop with evidence.": "Un diagnóstico de historial de fuente para desarrolladores asistidos por IA que quieren dejar de repetir los mismos errores y elegir el siguiente ciclo de práctica con evidencia.",
+    "Downloadable prompts, repo structures, Claude Code workflows, and implementation templates for builders who want fewer blank-page starts.": "Prompts descargables, estructuras de repo, flujos de Claude Code y plantillas de implementación para builders que quieren menos comienzos desde página en blanco.",
     "Bring the stuck result.": "Trae el resultado bloqueado.",
-    "Tool you need running, repo you need installed, video pipeline you need usable, Spanish QA you need trusted, diagnostic you need explained, or a build you need handed off. If it connects to Kyanite's tools and practice, bring the stuck result.": "Herramienta que necesitas ejecutar, repo que necesitas instalado, pipeline de video que necesitas usable, QA de espanol que necesitas confiar, diagnostico que necesitas explicar o build que necesitas entregar. Si conecta con las herramientas y practica de Kyanite, trae el resultado bloqueado.",
+    "Tool you need running, repo you need installed, video pipeline you need usable, Spanish QA you need trusted, diagnostic you need explained, or a build you need handed off. If it connects to Kyanite's tools and practice, bring the stuck result.": "Herramienta que necesitas ejecutar, repo que necesitas instalado, pipeline de video que necesitas usable, QA de español que necesitas confiar, diagnóstico que necesitas explicar o build que necesitas entregar. Si conecta con las herramientas y práctica de Kyanite, trae el resultado bloqueado.",
     "Best for builders who want a Kyanite tool working in their real environment.": "Ideal para builders que quieren una herramienta Kyanite funcionando en su entorno real.",
-    "Which Kyanite tool or result do you want working? Include repo/demo URLs, your setup, current blocker, and what done would look like.": "Que herramienta o resultado Kyanite quieres hacer funcionar? Incluye URLs de repo/demo, tu setup, bloqueo actual y como se veria terminado.",
-    "KyaniteLabs is Simon Gonzalez De Cruz's creative development lab for building useful AI tools, MCP servers, media systems, domain software, and learning experiments.": "KyaniteLabs es el laboratorio creativo de Simon Gonzalez De Cruz para construir herramientas utiles de IA, servidores MCP, sistemas de medios, software de dominio y experimentos de aprendizaje.",
-    "Most of the work is open source. The paid path is implementation and advising when someone wants help using a Kyanite tool without doing all the setup themselves.": "La mayor parte del trabajo es open source. La ruta pagada es implementacion y asesoria cuando alguien quiere usar una herramienta de Kyanite sin hacer todo el setup por su cuenta.",
+    "Which Kyanite tool or result do you want working? Include repo/demo URLs, your setup, current blocker, and what done would look like.": "Qué herramienta o resultado Kyanite quieres hacer funcionar? Incluye URLs de repo/demo, tu setup, bloqueo actual y cómo se vería terminado.",
+    "KyaniteLabs is Simon Gonzalez De Cruz's creative development lab for building useful AI tools, MCP servers, media systems, domain software, and learning experiments.": "KyaniteLabs es el laboratorio creativo de Simon Gonzalez De Cruz para construir herramientas útiles de IA, servidores MCP, sistemas de medios, software de dominio y experimentos de aprendizaje.",
+    "Most of the work is open source. The paid path is implementation and advising when someone wants help using a Kyanite tool without doing all the setup themselves.": "La mayor parte del trabajo es open source. La ruta pagada es implementación y asesoría cuando alguien quiere usar una herramienta de Kyanite sin hacer todo el setup por su cuenta.",
     "MCP servers": "Servidores MCP",
     "agents can actually call": "que los agentes pueden llamar",
-    "Build notes": "Notas de construccion",
+    "Build notes": "Notas de construcción",
     "from real experiments": "de experimentos reales",
     "Open source": "Open source",
     "tools people can inspect": "herramientas inspeccionables",
-    "AI agents should edit video, not just talk about video.": "Los agentes de IA deberian editar video, no solo hablar de video.",
-    "Kyanite builds tools from real creative and technical workflows: MCP servers, Python libraries, CLIs, effect pipelines, demos, docs, and install layers that make the work usable outside the original machine.": "Kyanite construye herramientas a partir de flujos creativos y tecnicos reales: servidores MCP, librerias Python, CLIs, pipelines de efectos, demos, docs y capas de instalacion que hacen usable el trabajo fuera de la maquina original.",
-    "weird useful workflow": "flujo raro y util",
+    "AI agents should edit video, not just talk about video.": "Los agentes de IA deberían editar video, no solo hablar de video.",
+    "Kyanite builds tools from real creative and technical workflows: MCP servers, Python libraries, CLIs, effect pipelines, demos, docs, and install layers that make the work usable outside the original machine.": "Kyanite construye herramientas a partir de flujos creativos y técnicos reales: servidores MCP, librerías Python, CLIs, pipelines de efectos, demos, docs y capas de instalación que hacen usable el trabajo fuera de la máquina original.",
+    "weird useful workflow": "flujo raro y útil",
     "learning + taste + proof": "aprendizaje + gusto + prueba",
     "MCP / CLI / app / notes": "MCP / CLI / app / notas",
-    "public tool": "herramienta publica",
-    "Kyanite is build-first. The public repositories show what exists, what is being learned, and which tools are ready for people to inspect, install, adapt, or ask for help implementing.": "Kyanite empieza construyendo. Los repos publicos muestran que existe, que se esta aprendiendo y que herramientas estan listas para inspeccionar, instalar, adaptar o pedir ayuda para implementar.",
-    "Build logs, learning notes, agent-system essays, product notes, and postmortems. This is where the videos, repos, and experiments become durable public memory.": "Logs de construccion, notas de aprendizaje, ensayos sobre sistemas agenticos, notas de producto y postmortems. Aqui los videos, repos y experimentos se vuelven memoria publica durable.",
-    "The pattern is simple, but not soft: find a real workflow, build a tool around it, write down what happened, and keep improving in public.": "El patron es simple, pero no suave: encontrar un flujo real, construir una herramienta alrededor, escribir lo que paso y seguir mejorando en publico.",
+    "public tool": "herramienta pública",
+    "Kyanite is build-first. The public repositories show what exists, what is being learned, and which tools are ready for people to inspect, install, adapt, or ask for help implementing.": "Kyanite empieza construyendo. Los repos públicos muestran qué existe, qué se está aprendiendo y qué herramientas estan listas para inspeccionar, instalar, adaptar o pedir ayuda para implementar.",
+    "Build logs, learning notes, agent-system essays, product notes, and postmortems. This is where the videos, repos, and experiments become durable public memory.": "Logs de construcción, notas de aprendizaje, ensayos sobre sistemas agénticos, notas de producto y postmortems. Aqui los videos, repos y experimentos se vuelven memoria pública durable.",
+    "The pattern is simple, but not soft: find a real workflow, build a tool around it, write down what happened, and keep improving in public.": "El patrón es simple, pero no suave: encontrar un flujo real, construir una herramienta alrededor, escribir lo que pasó y seguir mejorando en público.",
     "Build from real use": "Construir desde uso real",
     "Make it inspectable": "Hacerlo inspeccionable",
     "Help people use it": "Ayudar a que se use",
-    "KyaniteLabs publishes the tools and proof. Paid work helps people get Kyanite tools, products, workflows, and artifacts installed, adapted, documented, and usable.": "KyaniteLabs publica las herramientas y la prueba. El trabajo pagado ayuda a instalar, adaptar, documentar y usar herramientas, productos, flujos y artefactos de Kyanite.",
-    "Best for builders who want implementation help around Kyanite tools.": "Ideal para builders que quieren ayuda de implementacion alrededor de herramientas Kyanite.",
-    "Not a fit for generic consulting, vague vendor inquiries, or unrelated agency work.": "No es para consultoria generica, consultas vagas de proveedor o trabajo de agencia sin relacion.",
-    "What belongs to Kyanite vs. a separate <a href=\"https://puenteworks.com\">PuenteWorks</a> engagement": "Que pertenece a Kyanite y que requiere un engagement separado de <a href=\"https://puenteworks.com\">PuenteWorks</a>",
-    "Good fit when you want the outcome from a Kyanite tool or workflow instead of doing every setup, adaptation, and handoff step alone. Broader consulting routes through <a href=\"https://puenteworks.com\">PuenteWorks</a>.": "Buen fit cuando quieres el resultado de una herramienta o flujo Kyanite sin hacer cada paso de setup, adaptacion y handoff en soledad. La consultoria mas amplia se enruta por <a href=\"https://puenteworks.com\">PuenteWorks</a>.",
-    "Broader consulting routes through <a href=\"https://puenteworks.com\">PuenteWorks</a>.": "La consultoria mas amplia se enruta por <a href=\"https://puenteworks.com\">PuenteWorks</a>.",
-    "Not generic consulting. That belongs under <a href=\"https://puenteworks.com\">PuenteWorks</a>.": "No es consultoria generica. Eso pertenece a <a href=\"https://puenteworks.com\">PuenteWorks</a>.",
-    "If this fits a Kyanite tool path, you will get a grounded next step. If it belongs under broader <a href=\"https://puenteworks.com\">PuenteWorks</a> consulting, the response will route it there instead of forcing a technical scope.": "Si encaja con una ruta de herramienta Kyanite, recibiras un siguiente paso concreto. Si pertenece a consultoria mas amplia de <a href=\"https://puenteworks.com\">PuenteWorks</a>, la respuesta lo enrutara ahi en vez de forzar un alcance tecnico.",
+    "KyaniteLabs publishes the tools and proof. Paid work helps people get Kyanite tools, products, workflows, and artifacts installed, adapted, documented, and usable.": "KyaniteLabs pública las herramientas y la prueba. El trabajo pagado ayuda a instalar, adaptar, documentar y usar herramientas, productos, flujos y artefactos de Kyanite.",
+    "Best for builders who want implementation help around Kyanite tools.": "Ideal para builders que quieren ayuda de implementación alrededor de herramientas Kyanite.",
+    "Not a fit for generic consulting, vague vendor inquiries, or unrelated agency work.": "No es para consultoría genérica, consultas vagas de proveedor o trabajo de agencia sin relacion.",
+    "What belongs to Kyanite vs. a separate <a href=\"https://puenteworks.com\">PuenteWorks</a> engagement": "Qué pertenece a Kyanite y qué requiere un engagement separado de <a href=\"https://puenteworks.com\">PuenteWorks</a>",
+    "Good fit when you want the outcome from a Kyanite tool or workflow instead of doing every setup, adaptation, and handoff step alone. Broader consulting routes through <a href=\"https://puenteworks.com\">PuenteWorks</a>.": "Buen fit cuando quieres el resultado de una herramienta o flujo Kyanite sin hacer cada paso de setup, adaptación y handoff en soledad. La consultoría más amplia se enruta por <a href=\"https://puenteworks.com\">PuenteWorks</a>.",
+    "Broader consulting routes through <a href=\"https://puenteworks.com\">PuenteWorks</a>.": "La consultoría más amplia se enruta por <a href=\"https://puenteworks.com\">PuenteWorks</a>.",
+    "Not generic consulting. That belongs under <a href=\"https://puenteworks.com\">PuenteWorks</a>.": "No es consultoría genérica. Eso pertenece a <a href=\"https://puenteworks.com\">PuenteWorks</a>.",
+    "If this fits a Kyanite tool path, you will get a grounded next step. If it belongs under broader <a href=\"https://puenteworks.com\">PuenteWorks</a> consulting, the response will route it there instead of forcing a technical scope.": "Si encaja con una ruta de herramienta Kyanite, recibirás un siguiente paso concreto. Si pertenece a consultoría más amplia de <a href=\"https://puenteworks.com\">PuenteWorks</a>, la respuesta lo enrutará ahí en vez de forzar un alcance técnico.",
     "KyaniteLabs is operated by <a href=\"https://puenteworks.com\">Simon Gonzalez De Cruz / PuenteWorks</a>.": "KyaniteLabs es operado por <a href=\"https://puenteworks.com\">Simon Gonzalez De Cruz / PuenteWorks</a>.",
     "KyaniteLabs is operated by Simon Gonzalez De Cruz / PuenteWorks.": "KyaniteLabs es operado por Simon Gonzalez De Cruz / PuenteWorks.",
     "Subscribe": "Suscribirse",
     "Free Resources": "Recursos gratis",
-    "Kyanite Build Notes": "Notas de construccion Kyanite",
-    "Follow the useful builds.": "Sigue los builds utiles.",
-    "Get short notes when a Kyanite tool, product, or field note is worth inspecting: MCP servers, media pipelines, repo diagnostics, localization QA, implementation lessons, and useful weird software.": "Recibe notas cortas cuando una herramienta, producto o nota de campo de Kyanite merece inspeccionarse: servidores MCP, pipelines de medios, diagnosticos de repos, QA de localizacion, aprendizajes de implementacion y software raro util.",
-    "Only public build notes and practical implementation signals.": "Solo notas publicas de construccion y senales practicas de implementacion.",
-    "No scraped lists, generic AI newsletter noise, or purchased audiences.": "Sin listas scrapeadas, ruido generico de newsletters de IA ni audiencias compradas.",
-    "Unsubscribe whenever the notes stop being useful.": "Puedes darte de baja cuando las notas dejen de ser utiles.",
-    "Newsletter": "Boletin",
-    "You are on the Kyanite Build Notes list.": "Ya estas en la lista de notas Kyanite.",
+    "Kyanite Build Notes": "Notas de construcción Kyanite",
+    "Follow the useful builds.": "Sigue los builds útiles.",
+    "Get short notes when a Kyanite tool, product, or field note is worth inspecting: MCP servers, media pipelines, repo diagnostics, localization QA, implementation lessons, and useful weird software.": "Recibe notas cortas cuando una herramienta, producto o nota de campo de Kyanite merece inspeccionarse: servidores MCP, pipelines de medios, diagnósticos de repos, QA de localización, aprendizajes de implementación y software raro útil.",
+    "Only public build notes and practical implementation signals.": "Solo notas publicas de construcción y señales prácticas de implementación.",
+    "No scraped lists, generic AI newsletter noise, or purchased audiences.": "Sin listas scrapeadas, ruido genérico de newsletters de IA ni audiencias compradas.",
+    "Unsubscribe whenever the notes stop being useful.": "Puedes darte de baja cuando las notas dejen de ser útiles.",
+    "Newsletter": "Boletín",
+    "You are on the Kyanite Build Notes list.": "Ya estás en la lista de notas Kyanite.",
     "Name <span class=\"optional-label\">optional</span>": "Nombre <span class=\"optional-label\">opcional</span>",
-    "What should Kyanite write about? <span class=\"optional-label\">optional</span>": "Sobre que debe escribir Kyanite? <span class=\"optional-label\">opcional</span>",
-    "Tool, repo, media pipeline, localization, productization, or implementation problem.": "Herramienta, repo, pipeline de medios, localizacion, productizacion o problema de implementacion.",
-    "Send me Kyanite Build Notes. I can unsubscribe any time.": "Enviame notas Kyanite. Puedo darme de baja cuando quiera.",
+    "What should Kyanite write about? <span class=\"optional-label\">optional</span>": "Sobre qué debe escribir Kyanite? <span class=\"optional-label\">opcional</span>",
+    "Tool, repo, media pipeline, localization, productization, or implementation problem.": "Herramienta, repo, pipeline de medios, localización, productización o problema de implementación.",
+    "Send me Kyanite Build Notes. I can unsubscribe any time.": "Envíame notas Kyanite. Puedo darme de baja cuando quiera.",
     "Join Build Notes": "Unirme a las notas",
     "Joining...": "Uniendo...",
 }
 
 EXTRA_ES_REPLACEMENTS = {
-    "Ayuda de implementacion — KyaniteLabs Open Source Herramientas": "Ayuda de implementacion — Herramientas open source de KyaniteLabs",
+    "Ayuda de implementacion — KyaniteLabs Open Source Herramientas": "Ayuda de implementación — Herramientas open source de KyaniteLabs",
     "Blog / Lab Notes — KyaniteLabs Builds and Learning": "Notas de laboratorio — Builds y aprendizaje de KyaniteLabs",
     "Notas de laboratorio — KyaniteLabs Builds and Learning": "Notas de laboratorio — Builds y aprendizaje de KyaniteLabs",
     "Builds": "Builds",
-    "Public repositories": "Repositorios publicos",
-    "Repos publicositories": "Repositorios publicos",
+    "Public repositories": "Repositorios públicos",
+    "Repos publicositories": "Repositorios públicos",
     "KyaniteLabs Open Source Herramientas": "Herramientas open source de KyaniteLabs",
-    "Laboratorio creativo de desarrollo for open-source AI tools, Servidores MCP, build notes, and implementation help.": "Laboratorio creativo para herramientas de IA open source, servidores MCP, notas de construccion y ayuda de implementacion.",
-    "Laboratorio creativo de desarrollo for open-source AI tools, Servidores MCP, media automation, learning notes, and implementation help.": "Laboratorio creativo para herramientas de IA open source, servidores MCP, automatizacion de medios, notas de aprendizaje e implementacion.",
-    "Laboratorio creativo de desarrollo for open-source AI tools, Servidores MCP, build notes, and implementacion help.": "Laboratorio creativo para herramientas de IA open source, servidores MCP, notas de construccion y ayuda de implementacion.",
-    "Laboratorio creativo de desarrollo for open-source AI tools, Servidores MCP, media automation, learning notes, and implementacion help.": "Laboratorio creativo para herramientas de IA open source, servidores MCP, automatizacion de medios, notas de aprendizaje e implementacion.",
-    "Agent-native tools, public proof, and notes from the build floor.": "Herramientas agent-native, prueba publica y notas desde el taller.",
-    "Agent-native tools, operator assets, and public product systems.": "Herramientas agent-native, activos de operador y sistemas publicos de producto.",
+    "Laboratorio creativo de desarrollo for open-source AI tools, Servidores MCP, build notes, and implementation help.": "Laboratorio creativo para herramientas de IA open source, servidores MCP, notas de construcción y ayuda de implementación.",
+    "Laboratorio creativo de desarrollo for open-source AI tools, Servidores MCP, media automation, learning notes, and implementation help.": "Laboratorio creativo para herramientas de IA open source, servidores MCP, automatización de medios, notas de aprendizaje e implementación.",
+    "Laboratorio creativo de desarrollo for open-source AI tools, Servidores MCP, build notes, and implementacion help.": "Laboratorio creativo para herramientas de IA open source, servidores MCP, notas de construcción y ayuda de implementación.",
+    "Laboratorio creativo de desarrollo for open-source AI tools, Servidores MCP, media automation, learning notes, and implementacion help.": "Laboratorio creativo para herramientas de IA open source, servidores MCP, automatización de medios, notas de aprendizaje e implementación.",
+    "Agent-native tools, public proof, and notes from the build floor.": "Herramientas agent-native, prueba pública y notas desde el taller.",
+    "Agent-native tools, operator assets, and public product systems.": "Herramientas agent-native, activos de operador y sistemas públicos de producto.",
     "Agent-native tools and operator assets grounded in real workflows.": "Herramientas agent-native y activos de operador basados en flujos reales.",
     "KyaniteLabs is operated by Simon Gonzalez De Cruz / PuenteWorks.": "KyaniteLabs es operado por Simon Gonzalez De Cruz / PuenteWorks.",
-    "Most Kyanite products are open source. The paid path here is implementation and advising around those tools: install them, adapt them to your workflow, understand the tradeoffs, and leave with something usable.": "La mayoria de los productos Kyanite son open source. La ruta pagada aqui es implementacion y asesoria alrededor de esas herramientas: instalarlas, adaptarlas a tu flujo, entender los tradeoffs y salir con algo usable.",
-    "Which Kyanite tool or workflow you want to use": "Que herramienta o flujo de Kyanite quieres usar",
-    "Your machine, stack, constraints, and current blockers": "Tu maquina, stack, restricciones y bloqueos actuales",
-    "Install path, docs, examples, and handoff needs": "Ruta de instalacion, docs, ejemplos y necesidades de handoff",
-    "Whether advising, setup, adaptation, or a build sprint fits": "Si encaja asesoria, setup, adaptacion o sprint de construccion",
-    "What belongs to Kyanite vs. a separate PuenteWorks engagement": "Que pertenece a Kyanite y que requiere un engagement separado de PuenteWorks",
-    "A grounded implementation path": "Una ruta de implementacion aterrizada",
-    "Setup/adaptation notes and priority blockers": "Notas de setup/adaptacion y bloqueos prioritarios",
+    "Most Kyanite products are open source. The paid path here is implementation and advising around those tools: install them, adapt them to your workflow, understand the tradeoffs, and leave with something usable.": "La mayoría de los productos Kyanite son open source. La ruta pagada aquí es implementación y asesoría alrededor de esas herramientas: instalarlas, adaptarlas a tu flujo, entender los tradeoffs y salir con algo usable.",
+    "Which Kyanite tool or workflow you want to use": "Qué herramienta o flujo de Kyanite quieres usar",
+    "Your machine, stack, constraints, and current blockers": "Tu máquina, stack, restricciones y bloqueos actuales",
+    "Install path, docs, examples, and handoff needs": "Ruta de instalación, docs, ejemplos y necesidades de handoff",
+    "Whether advising, setup, adaptation, or a build sprint fits": "Si encaja asesoría, setup, adaptación o sprint de construcción",
+    "What belongs to Kyanite vs. a separate PuenteWorks engagement": "Qué pertenece a Kyanite y qué requiere un engagement separado de PuenteWorks",
+    "A grounded implementation path": "Una ruta de implementación aterrizada",
+    "Setup/adaptation notes and priority blockers": "Notas de setup/adaptación y bloqueos prioritarios",
     "Docs, examples, or handoff material where useful": "Docs, ejemplos o material de handoff cuando sirva",
     "Advising on architecture, constraints, and tradeoffs": "Asesoria sobre arquitectura, restricciones y tradeoffs",
-    "Scope for deeper build work if the tool needs it": "Alcance para construccion mas profunda si la herramienta lo necesita",
+    "Scope for deeper build work if the tool needs it": "Alcance para construcción más profunda si la herramienta lo necesita",
     "Paid path": "Ruta pagada",
-    "Good fit when you want help implementing a Kyanite tool or workflow instead of doing the setup and adaptation alone. Broader consulting belongs under PuenteWorks.": "Buen fit cuando quieres ayuda implementando una herramienta o flujo de Kyanite en vez de hacer el setup y la adaptacion en soledad. La consultoria mas amplia pertenece a PuenteWorks.",
-    "The goal is practical implementation. You should leave closer to using the tool.": "El objetivo es implementacion practica. Debes salir mas cerca de usar la herramienta.",
-    "Get a Kyanite tool running in your environment with the right dependencies, commands, configs, examples, and basic checks.": "Deja una herramienta Kyanite funcionando en tu entorno con dependencias, comandos, configs, ejemplos y checks basicos.",
-    "Map the tool to your real process: video pipeline, estimation workflow, localization QA, glaze studio work, or dev-learning diagnostics.": "Mapea la herramienta a tu proceso real: pipeline de video, estimacion, QA de localizacion, estudio de esmaltes o diagnosticos de aprendizaje.",
-    "Understand the tradeoffs, next steps, limits, and maintenance expectations so the implementation survives after the session.": "Entiende tradeoffs, siguientes pasos, limites y mantenimiento para que la implementacion sobreviva despues de la sesion.",
-    "MCP video editing, time estimation, Spanish localization QA, ceramic glaze software, and development-learning diagnostics. The paid support exists so people can actually use the tools, not just admire the repo.": "Edicion de video por MCP, estimacion de tiempo, QA de localizacion en español, software de esmaltes ceramicos y diagnosticos de aprendizaje. El soporte pagado existe para que la gente use las herramientas, no solo admire el repo.",
-    "Kinocut video editing, time estimation, Spanish localization QA, ceramic glaze software, and development-learning diagnostics. The paid support exists so people can reach the outcome faster, not just admire the repo.": "Edicion de video con Kinocut, estimacion de tiempo, QA de localizacion en español, software de esmaltes ceramicos y diagnosticos de aprendizaje. El soporte pagado existe para que la gente use las herramientas, no solo admire el repo.",
-    "Build logs, MCP video notes, agent-system essays, learning notes, and implementation field notes.": "Logs de construccion, notas de Kinocut, ensayos de sistemas agenticos, notas de aprendizaje y notas de implementacion.",
-    "Build logs, Kinocut notes, agent-system essays, learning notes, and implementation field notes.": "Logs de construccion, notas de Kinocut, ensayos de sistemas agenticos, notas de aprendizaje y notas de implementacion.",
+    "Good fit when you want help implementing a Kyanite tool or workflow instead of doing the setup and adaptation alone. Broader consulting belongs under PuenteWorks.": "Buen fit cuando quieres ayuda implementando una herramienta o flujo de Kyanite en vez de hacer el setup y la adaptación en soledad. La consultoría más amplia pertenece a PuenteWorks.",
+    "The goal is practical implementation. You should leave closer to using the tool.": "El objetivo es implementación práctica. Debes salir más cerca de usar la herramienta.",
+    "Get a Kyanite tool running in your environment with the right dependencies, commands, configs, examples, and basic checks.": "Deja una herramienta Kyanite funcionando en tu entorno con dependencias, comandos, configs, ejemplos y checks básicos.",
+    "Map the tool to your real process: video pipeline, estimation workflow, localization QA, glaze studio work, or dev-learning diagnostics.": "Mapea la herramienta a tu proceso real: pipeline de video, estimación, QA de localización, estudio de esmaltes o diagnósticos de aprendizaje.",
+    "Understand the tradeoffs, next steps, limits, and maintenance expectations so the implementation survives after the session.": "Entiende tradeoffs, siguientes pasos, límites y mantenimiento para que la implementación sobreviva después de la sesión.",
+    "MCP video editing, time estimation, Spanish localization QA, ceramic glaze software, and development-learning diagnostics. The paid support exists so people can actually use the tools, not just admire the repo.": "Edición de video por MCP, estimación de tiempo, QA de localización en español, software de esmaltes cerámicos y diagnósticos de aprendizaje. El soporte pagado existe para que la gente use las herramientas, no solo admire el repo.",
+    "Kinocut video editing, time estimation, Spanish localization QA, ceramic glaze software, and development-learning diagnostics. The paid support exists so people can reach the outcome faster, not just admire the repo.": "Edición de video con Kinocut, estimación de tiempo, QA de localización en español, software de esmaltes cerámicos y diagnósticos de aprendizaje. El soporte pagado existe para que la gente use las herramientas, no solo admire el repo.",
+    "Build logs, MCP video notes, agent-system essays, learning notes, and implementation field notes.": "Logs de construcción, notas de Kinocut, ensayos de sistemas agénticos, notas de aprendizaje y notas de implementación.",
+    "Build logs, Kinocut notes, agent-system essays, learning notes, and implementation field notes.": "Logs de construcción, notas de Kinocut, ensayos de sistemas agénticos, notas de aprendizaje y notas de implementación.",
     "People who want Kinocut, Epoch, DialectOS, openglaze, or a Kyanite workflow implemented.": "Personas que quieren implementar Kinocut, Epoch, DialectOS, openglaze o un flujo Kyanite.",
-    "Builders who want advising around setup, adaptation, docs, and next steps.": "Builders que quieren asesoria sobre setup, adaptacion, docs y siguientes pasos.",
-    "Not generic consulting. That belongs under PuenteWorks.": "No es consultoria generica. Eso pertenece a PuenteWorks.",
+    "Builders who want advising around setup, adaptation, docs, and next steps.": "Builders que quieren asesoría sobre setup, adaptación, docs y siguientes pasos.",
+    "Not generic consulting. That belongs under PuenteWorks.": "No es consultoría genérica. Eso pertenece a PuenteWorks.",
     "KyaniteLabs publishes notes after there is a real build, lesson, product, or workflow to explain.": "KyaniteLabs publica notas cuando ya hay un build, aprendizaje, producto o flujo real que explicar.",
-    "The blog covers open-source AI tools, MCP systems, agentic media, developer learning, implementation notes, and the work behind the proof.": "Las notas cubren herramientas de IA open source, sistemas MCP, medios agenticos, aprendizaje de desarrollo, implementacion y el trabajo detras de la prueba.",
-    "Published KyaniteLabs notes on open-source AI tools, MCP systems, agentic media, developer learning, products, and implementation field notes.": "Notas de KyaniteLabs sobre herramientas de IA open source, sistemas MCP, medios agenticos, aprendizaje de desarrollo, productos e implementacion.",
-    "Published technical lab notes on open-source AI tools, MCP systems, agentic media, developer learning, products, and implementation field notes.": "Notas tecnicas de laboratorio sobre herramientas de IA open source, sistemas MCP, medios agenticos, aprendizaje de desarrollo, productos e implementacion.",
-    "Repositories show what Kyanite builds, learns, breaks, fixes, and releases. The paid path is implementation help around those tools, not a generic consulting offer.": "Los repositorios muestran lo que Kyanite construye, aprende, rompe, arregla y publica. La ruta pagada es ayuda de implementacion alrededor de esas herramientas, no consultoria generica.",
-    "Repositorios publicos show what Kyanite builds, learns, breaks, fixes, and releases. The paid path is implementation help around those tools, not a generic consulting offer.": "Los repositorios muestran lo que Kyanite construye, aprende, rompe, arregla y publica. La ruta pagada es ayuda de implementacion alrededor de esas herramientas, no consultoria generica.",
-    "Prompts, repo structures, Claude Code workflows, and implementation templates. Not courses. Not vague prompt dumps. Small artifacts built for people who ship.": "Prompts, estructuras de repo, flujos de Claude Code y plantillas de implementacion. No cursos. No dumps vagos de prompts. Artefactos pequeños para gente que envia.",
-    "4 more included": "4 mas incluidos",
-    "1 more included": "1 mas incluido",
+    "The blog covers open-source AI tools, MCP systems, agentic media, developer learning, implementation notes, and the work behind the proof.": "Las notas cubren herramientas de IA open source, sistemas MCP, medios agénticos, aprendizaje de desarrollo, implementación y el trabajo detrás de la prueba.",
+    "Published KyaniteLabs notes on open-source AI tools, MCP systems, agentic media, developer learning, products, and implementation field notes.": "Notas de KyaniteLabs sobre herramientas de IA open source, sistemas MCP, medios agénticos, aprendizaje de desarrollo, productos e implementación.",
+    "Published technical lab notes on open-source AI tools, MCP systems, agentic media, developer learning, products, and implementation field notes.": "Notas técnicas de laboratorio sobre herramientas de IA open source, sistemas MCP, medios agénticos, aprendizaje de desarrollo, productos e implementación.",
+    "Repositories show what Kyanite builds, learns, breaks, fixes, and releases. The paid path is implementation help around those tools, not a generic consulting offer.": "Los repositorios muestran lo que Kyanite construye, aprende, rompe, arregla y pública. La ruta pagada es ayuda de implementación alrededor de esas herramientas, no consultoría genérica.",
+    "Repositorios publicos show what Kyanite builds, learns, breaks, fixes, and releases. The paid path is implementation help around those tools, not a generic consulting offer.": "Los repositorios muestran lo que Kyanite construye, aprende, rompe, arregla y pública. La ruta pagada es ayuda de implementación alrededor de esas herramientas, no consultoría genérica.",
+    "Prompts, repo structures, Claude Code workflows, and implementation templates. Not courses. Not vague prompt dumps. Small artifacts built for people who ship.": "Prompts, estructuras de repo, flujos de Claude Code y plantillas de implementación. No cursos. No dumps vagos de prompts. Artefactos pequeños para gente que envía.",
+    "4 more included": "4 más incluidos",
+    "1 more included": "1 más incluido",
     "agent-native tool protocol": "protocolo de herramienta agent-native",
     "Open Kinocut": "Abrir Kinocut",
-    "Read the build note": "Leer la nota de construccion",
-    "AI tool implementation": "Implementacion de herramientas de IA",
+    "Read the build note": "Leer la nota de construcción",
+    "AI tool implementation": "Implementación de herramientas de IA",
     "Public Herramientas": "Herramientas publicas",
     "Public Tools": "Herramientas publicas",
-    "Servidores MCP, CLIs, domain tools, experiments, and build notes that you can inspect, install, fork, learn from, or use as starting points.": "Servidores MCP, CLIs, herramientas de dominio, experimentos y notas de construccion que puedes inspeccionar, instalar, bifurcar, estudiar o usar como punto de partida.",
-    "Repos, docs, examples, release notes, and demos": "Repos, docs, ejemplos, notas de version y demos",
-    "Built in public as the Kyanite portfolio and learning trail": "Construido en publico como portafolio y rastro de aprendizaje de Kyanite",
+    "Servidores MCP, CLIs, domain tools, experiments, and build notes that you can inspect, install, fork, learn from, or use as starting points.": "Servidores MCP, CLIs, herramientas de dominio, experimentos y notas de construcción que puedes inspeccionar, instalar, bifurcar, estudiar o usar como punto de partida.",
+    "Repos, docs, examples, release notes, and demos": "Repos, docs, ejemplos, notas de versión y demos",
+    "Built in public as the Kyanite portfolio and learning trail": "Construido en público como portafolio y rastro de aprendizaje de Kyanite",
     "Paid help": "Ayuda pagada",
-    "For people who want to use a Kyanite tool without doing all the setup, adaptation, docs, or workflow integration alone.": "Para personas que quieren usar una herramienta Kyanite sin hacer solas todo el setup, adaptacion, docs o integracion del flujo.",
+    "For people who want to use a Kyanite tool without doing all the setup, adaptation, docs, or workflow integration alone.": "Para personas que quieren usar una herramienta Kyanite sin hacer solas todo el setup, adaptación, docs o integración del flujo.",
     "Install, configure, and adapt the tool": "Instalar, configurar y adaptar la herramienta",
     "Map the workflow and advise on tradeoffs": "Mapear el flujo y asesorar sobre tradeoffs",
     "Leave docs, examples, and a usable handoff": "Dejar docs, ejemplos y un handoff usable",
-    "Agentic Media System": "Sistema de medios agentico",
+    "Agentic Media System": "Sistema de medios agéntico",
     "Media pipeline": "Pipeline de medios",
     "Scoped": "Por alcance",
-    "Built from the Infinite Monkey production workflow": "Construido desde el flujo de produccion de Infinite Monkey",
-    "Visual system, script, caption, and edit handoff": "Sistema visual, guion, captions y handoff de edicion",
+    "Built from the Infinite Monkey production workflow": "Construido desde el flujo de producción de Infinite Monkey",
+    "Visual system, script, caption, and edit handoff": "Sistema visual, guion, captions y handoff de edición",
     "Turns social clips into durable blog and proof assets": "Convierte clips sociales en notas y activos de prueba durables",
     "Discuss media workflow": "Hablar del flujo de medios",
     "Help using DialectOS for Spanish docs, app strings, support macros, or locale files across target dialects.": "Ayuda usando DialectOS para docs en español, textos de app, macros de soporte o archivos locale en dialectos objetivo.",
     "Up to 10,000 source words and 5 dialects": "Hasta 10,000 palabras fuente y 5 dialectos",
     "Severity table and implementation-ready report": "Tabla de severidad y reporte listo para implementar",
-    "For teams avoiding embarrassing generic Spanish": "Para equipos que quieren evitar español generico y vergonzoso",
-    "Ask about certification": "Preguntar por certificacion",
-    "Learning Diagnostics": "Diagnosticos de aprendizaje",
-    "A source-history diagnostic for AI-assisted developers who want evidence about their learning patterns, repeated failures, and next practice loops.": "Diagnostico de historial fuente para desarrolladores asistidos por IA que quieren evidencia sobre patrones de aprendizaje, fallas repetidas y siguientes ciclos de practica.",
-    "Uses devarch-framework and learning-archaeology patterns": "Usa devarch-framework y patrones de arqueologia de aprendizaje",
-    "Finds repeated failures, habits, and study opportunities": "Encuentra fallas repetidas, habitos y oportunidades de practica",
+    "For teams avoiding embarrassing generic Spanish": "Para equipos que quieren evitar español genérico y vergonzoso",
+    "Ask about certification": "Preguntar por certificación",
+    "Learning Diagnostics": "Diagnósticos de aprendizaje",
+    "A source-history diagnostic for AI-assisted developers who want evidence about their learning patterns, repeated failures, and next practice loops.": "Diagnóstico de historial fuente para desarrolladores asistidos por IA que quieren evidencia sobre patrones de aprendizaje, fallas repetidas y siguientes ciclos de práctica.",
+    "Uses devarch-framework and learning-archaeology patterns": "Usa devarch-framework y patrones de arqueología de aprendizaje",
+    "Finds repeated failures, habits, and study opportunities": "Encuentra fallas repetidas, hábitos y oportunidades de práctica",
     "Outputs a report people can act on": "Entrega un reporte accionable",
-    "Request diagnostic": "Pedir diagnostico",
-    "Downloadable prompts, repo structures, Claude Code workflows, and implementation templates for builders who already ship.": "Prompts descargables, estructuras de repo, flujos de Claude Code y plantillas de implementacion para builders que ya envian.",
+    "Request diagnostic": "Pedir diagnóstico",
+    "Downloadable prompts, repo structures, Claude Code workflows, and implementation templates for builders who already ship.": "Prompts descargables, estructuras de repo, flujos de Claude Code y plantillas de implementación para builders que ya envían.",
     "Designed as workflows, not prompt confetti": "Diseñados como flujos, no confeti de prompts",
     "Good entry point before scoped work": "Buen punto de entrada antes de un alcance pagado",
     "Open shop": "Abrir tienda",
     "Kinocut, Epoch, DialectOS, openglaze, devarch tools": "Kinocut, Epoch, DialectOS, openglaze y herramientas devarch",
-    "Start from a workflow that actually hurts or fascinates: video editing, estimating time, localization, glaze math, learning from commits.": "Empieza desde un flujo que de verdad duele o fascina: edicion de video, estimacion de tiempo, localizacion, matematicas de esmaltes o aprendizaje desde commits.",
+    "Start from a workflow that actually hurts or fascinates: video editing, estimating time, localization, glaze math, learning from commits.": "Empieza desde un flujo que de verdad duele o fascina: edición de video, estimación de tiempo, localización, matemáticas de esmaltes o aprendizaje desde commits.",
     "Shape the MCP, CLI, app, README, examples, screenshots, tests, metadata, and AI-readable discovery layer so the work can survive outside the chat.": "Da forma al MCP, CLI, app, README, ejemplos, capturas, pruebas, metadata y capa legible para IA para que el trabajo sobreviva fuera del chat.",
-    "Keep the tools open where possible, sell practical implementation help when someone wants the setup, adaptation, or advising done with them.": "Mantener abiertas las herramientas cuando sea posible y vender ayuda practica de implementacion cuando alguien quiere setup, adaptacion o asesoria hecha con ellos.",
-    "Tool you need running, repo you need installed, video pipeline you need usable, Spanish QA you need trusted, diagnostic you need explained, or a build you need handed off. If it connects to Kyanite's tools and practice, bring the blocker.": "Herramienta que necesitas corriendo, repo que necesitas instalado, pipeline de video que necesitas usable, QA de espanol que necesitas confiable, diagnostico que necesitas explicado o build que necesitas entregar. Si conecta con las herramientas y practica de Kyanite, trae el bloqueo.",
+    "Keep the tools open where possible, sell practical implementation help when someone wants the setup, adaptation, or advising done with them.": "Mantener abiertas las herramientas cuando sea posible y vender ayuda práctica de implementación cuando alguien quiere setup, adaptación o asesoría hecha con ellos.",
+    "Tool you need running, repo you need installed, video pipeline you need usable, Spanish QA you need trusted, diagnostic you need explained, or a build you need handed off. If it connects to Kyanite's tools and practice, bring the blocker.": "Herramienta que necesitas corriendo, repo que necesitas instalado, pipeline de video que necesitas usable, QA de español que necesitas confiable, diagnóstico que necesitas explicado o build que necesitas entregar. Si conecta con las herramientas y práctica de Kyanite, trae el bloqueo.",
     "© 2026 KyaniteLabs. All rights reserved.": "© 2026 KyaniteLabs. Todos los derechos reservados.",
     "&copy; 2026 KyaniteLabs. All rights reserved.": "&copy; 2026 KyaniteLabs. Todos los derechos reservados.",
-    "This gives Kyanite enough context to decide whether the request fits: open-source tools, build workflows, MCP systems, media pipelines, localization QA, and learning diagnostics.": "Esto da a Kyanite suficiente contexto para decidir si el pedido encaja: herramientas open source, flujos de construccion, sistemas MCP, pipelines de medios, QA de localizacion y diagnosticos de aprendizaje.",
+    "This gives Kyanite enough context to decide whether the request fits: open-source tools, build workflows, MCP systems, media pipelines, localization QA, and learning diagnostics.": "Esto da a Kyanite suficiente contexto para decidir si el pedido encaja: herramientas open source, flujos de construcción, sistemas MCP, pipelines de medios, QA de localización y diagnósticos de aprendizaje.",
 }
 
 # Agent setup page (/hermes-setup), its price card on /implementation and the
@@ -4230,7 +3987,18 @@ SETUP_ES_REPLACEMENTS = {
     ">See setup prices<": ">Ver precios de instalación<",
 }
 
-SPANISH_REPLACEMENTS = {**COMMON_ES_REPLACEMENTS, **LANDING_ES_REPLACEMENTS, **EXTRA_ES_REPLACEMENTS, **SETUP_ES_REPLACEMENTS}
+SPANISH_REPLACEMENTS = {
+    **COMMON_ES_REPLACEMENTS, **LANDING_ES_REPLACEMENTS, **EXTRA_ES_REPLACEMENTS, **SETUP_ES_REPLACEMENTS,
+    "Explore projects": "Explorar proyectos",
+    "Send the blocker before buying anything.": "Cuéntanos qué te impide avanzar antes de comprar.",
+    " — pay what you want — ": " — paga lo que quieras — ",
+    "<h1>Lab notes</h1>": "<h1>Notas de laboratorio</h1>",
+    ">Lab notes<": ">Notas<",
+    ">Work<": ">Trabajo<",
+    ">Get setup help<": ">Ayuda técnica<",
+    ">Public repos<": ">Repos públicos<",
+    ">Privacy<": ">Privacidad (EN)<", ">Terms<": ">Términos (EN)<",
+}
 
 
 def add_hreflang(html, en_path, es_path, *, es_original=False):
@@ -4258,6 +4026,8 @@ def add_hreflang(html, en_path, es_path, *, es_original=False):
 def spanishify(html, en_path, es_path, *, es_original=False):
     html = html.replace('<html lang="en">', '<html lang="es">', 1)
     url_pairs = [
+        ('href="/projects/', 'href="/es/projects/'),
+        ('href="/projects"', 'href="/es/projects"'),
         ('href="/implementation/intake"', 'href="/es/implementation/intake"'),
         ('href="/implementation/intake?', 'href="/es/implementation/intake?'),
         ('href="/hermes-setup"', 'href="/es/hermes-setup"'),
@@ -4284,6 +4054,7 @@ def spanishify(html, en_path, es_path, *, es_original=False):
         f'class="language-link" href="{es_path}" hreflang="es" lang="es"',
         f'class="language-link" href="{en_path}" hreflang="en" lang="en"',
     )
+    html = html.replace('class="en-original-link" href="/es/blog/', 'class="en-original-link" href="/blog/')
     html = html.replace(f'<link rel="canonical" href="{CANONICAL_BASE}{en_path}">', f'<link rel="canonical" href="{CANONICAL_BASE}{es_path}">')
     html = html.replace(f'content="{CANONICAL_BASE}{en_path}"', f'content="{CANONICAL_BASE}{es_path}"')
     html = html.replace('>ES</a>', '>EN</a>')
@@ -4301,38 +4072,51 @@ def spanishify(html, en_path, es_path, *, es_original=False):
         html = html.replace(english, spanish)
     html = html.replace('"inLanguage": "en-US"', '"inLanguage": "es-419"')
     html = html.replace("NotasPosting", "BlogPosting")
+    html = html.replace('"@type": "Notas"', '"@type": "Blog"')
     return add_hreflang(html, en_path, es_path, es_original=es_original)
 
 
 # ─── Routes ──────────────────────────────────────────────────────────────────
 
+def portfolio_page(template, path, es, **context):
+    prefix = "/es" if es else ""
+    catalog = PUBLIC_PROJECTS_ES if es else PUBLIC_PROJECTS
+    html = render_template_file(
+        template, es=es, prefix=prefix, path=path, canonical_base=CANONICAL_BASE,
+        projects=catalog, groups=PROJECT_GROUPS, statuses=PROJECT_STATUS, **context,
+    )
+    return add_hreflang(html, path, "/es" + path)
+
+
 @app.route("/")
-def index():
-    try:
-        html = render_template_file(
-            "landing-v2.html",
-            public_projects=PUBLIC_PROJECTS,
-            blog_posts=BLOG_POSTS,
-            hermes_plugins=HERMES_PLUGINS,
-            canonical_base=CANONICAL_BASE,
-        )
-        return add_hreflang(html, "/", "/es/")
-    except Exception:
-        # Fallback to old HTML if v2 fails
-        return render_template_string(HTML, KOFI_URL=app.config["KOFI_URL"])
-
-
 @app.route("/es/")
 @app.route("/es")
-def index_es():
-    html = render_template_file(
-        "landing-v2.html",
-        public_projects=PUBLIC_PROJECTS_ES,
-        blog_posts=BLOG_POSTS_ES,
-        hermes_plugins=HERMES_PLUGINS,
-        canonical_base=CANONICAL_BASE,
+def index():
+    es = request.path.startswith("/es")
+    return portfolio_page("landing-v2.html", "/", es, blog_posts=BLOG_POSTS_ES if es else BLOG_POSTS)
+
+
+@app.route("/projects")
+@app.route("/es/projects")
+def projects():
+    return portfolio_page(
+        "projects.html", "/projects", request.path.startswith("/es/"),
+        aliases={p["slug"]: p.get("aliases", []) for p in PORTFOLIO},
     )
-    return spanishify(html, "/", "/es/")
+
+
+@app.route("/projects/<slug>")
+@app.route("/es/projects/<slug>")
+def project_page(slug):
+    es = request.path.startswith("/es/")
+    key = PROJECT_KEYS.get(slug.casefold())
+    if not key:
+        return "Proyecto no encontrado" if es else "Project not found", 404
+    if key != slug:
+        return redirect(("/es" if es else "") + "/projects/" + key, code=301)
+    catalog = PUBLIC_PROJECTS_ES if es else PUBLIC_PROJECTS
+    project = next(p for p in catalog if p["slug"] == key)
+    return portfolio_page("project.html", "/projects/" + key, es, project=project)
 
 
 @app.route("/about")
@@ -4404,130 +4188,76 @@ LEGAL_PAGE_HTML = """
   <title>{{ title }} | KyaniteLabs</title>
   <meta name="description" content="{{ description }}">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta property="og:site_name" content="KyaniteLabs">
+  <meta property="og:title" content="{{ title }} | KyaniteLabs">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ canonical_base }}{{ path }}">
+  <meta property="og:image" content="{{ canonical_base }}/static/brand/kyanite-open-graph-generated-original-1200x630.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ title }} | KyaniteLabs">
+  <meta name="twitter:description" content="{{ description }}">
+  <meta name="twitter:image" content="{{ canonical_base }}/static/brand/kyanite-open-graph-generated-original-1200x630.png">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05070b">
   <link rel="canonical" href="{{ canonical_base }}{{ path }}">
+  <link rel="icon" type="image/png" href="/static/brand/kyanite-icon-voronoi-64x64.png">
   <link rel="alternate" type="text/plain" title="KyaniteLabs AI-readable brief" href="https://kyanitelabs.tech/llms.txt">
   <link rel="alternate" type="text/plain" title="KyaniteLabs full AI-readable context" href="https://kyanitelabs.tech/llms-full.txt">
   <link rel="alternate" type="application/rss+xml" title="KyaniteLabs Blog Feed" href="https://kyanitelabs.tech/feed.xml">
+  <link rel="stylesheet" href="/static/css/kyanite-system.css?v=portfolio-3">
+  <link rel="stylesheet" href="/static/css/portfolio.css?v=portfolio-3">
+  <script src="/static/js/kyanite-nav.js?v=portfolio-2" defer></script>
   <script>window.addEventListener('load',function(){window.setTimeout(function(){var s=document.createElement('script');s.src='/static/posthog.js';document.body.appendChild(s);},0);},{once:true});</script>
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #070812;
-      --panel: #111421;
-      --text: #f4f7ff;
-      --muted: #aab4c7;
-      --line: #2a3044;
-      --accent: #38d8ff;
-      --body-font: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      --display-font: "Space Grotesk", system-ui, sans-serif;
-      --mono-font: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-      --step--1: clamp(0.84rem, 0.79rem + 0.22vw, 0.95rem);
-      --step-0: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
-      --step-1: clamp(1.2rem, 1.1rem + 0.5vw, 1.45rem);
-      --step-4: clamp(2.07rem, 1.64rem + 2.15vw, 3.2rem);
-      --measure: 66ch;
-    }
-    * { box-sizing: border-box; }
-    html {
-      font-size: 100%;
-      -webkit-text-size-adjust: 100%;
-      text-size-adjust: 100%;
-    }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--body-font);
-      font-size: var(--step-0);
-      line-height: 1.6;
-      font-synthesis: none;
-      font-optical-sizing: auto;
-      text-rendering: optimizeLegibility;
-    }
-    main {
-      width: min(760px, var(--measure), calc(100% - 32px));
-      margin: 0 auto;
-      padding: 64px 0;
-    }
-    .skip-link {
-      position: absolute;
-      left: 16px;
-      top: 12px;
-      transform: translateY(-140%);
-      background: var(--accent);
-      color: var(--bg);
-      border-radius: 4px;
-      padding: 10px 14px;
-      z-index: 20;
-    }
-    .skip-link:focus {
-      transform: translateY(0);
-      outline: 3px solid var(--text);
-      outline-offset: 3px;
-    }
-    a { color: var(--accent); }
-    header {
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 32px;
-      padding-bottom: 24px;
-    }
-    .brand {
-      color: var(--accent);
-      font-family: var(--mono-font);
-      font-size: var(--step--1);
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    h1 {
-      font-family: var(--display-font);
-      font-size: var(--step-4);
-      line-height: 1;
-      margin: 12px 0 0;
-      text-wrap: balance;
-    }
-    h2 {
-      font-family: var(--display-font);
-      font-size: var(--step-1);
-      line-height: 1.2;
-      margin: 32px 0 8px;
-      text-wrap: balance;
-    }
-    p, li {
-      color: var(--muted);
-      max-width: var(--measure);
-      text-wrap: pretty;
-    }
-    section {
-      background: var(--panel);
+    .legal-wrap { padding-block: 128px 72px; max-width: 820px; }
+    .legal-wrap header { border-bottom: 1px solid var(--line); margin-bottom: 28px; padding-bottom: 22px; }
+    .legal-wrap section {
+      background: #07131b;
       border: 1px solid var(--line);
       border-radius: 8px;
-      margin: 16px 0;
-      padding: 20px;
+      margin: 18px 0;
+      padding: 22px 24px;
     }
-    footer {
-      color: var(--muted);
-      border-top: 1px solid var(--line);
-      margin-top: 32px;
-      padding-top: 20px;
-      font-size: var(--step--1);
-    }
+    .legal-wrap h2 { margin-bottom: 10px; font-size: 1.35rem; }
+    .legal-wrap p { color: var(--text-2); }
+    .legal-wrap a { color: var(--cyan); }
   </style>
 </head>
-<body>
+<body class="portfolio">
   <a class="skip-link" href="#main">Skip to content</a>
-  <main id="main">
+  <header class="topbar">
+    <nav class="nav container" aria-label="Primary">
+      <a class="brand-mark" href="/"><img src="/static/brand/kyanite-icon-voronoi-64x64.png" alt="" width="64" height="64" aria-hidden="true">KyaniteLabs</a>
+      <div class="nav-links">
+        <a href="/projects">Projects</a>
+        <a href="/#plugins">Hermes plugins</a>
+        <a href="/blog">Lab notes</a>
+        <a href="/about">About</a>
+        <a class="nav-cta" href="/implementation">Get setup help</a>
+      </div>
+    </nav>
+  </header>
+  <main id="main" class="container legal-wrap">
     <header>
-      <a class="brand" href="/">KyaniteLabs</a>
+      <div class="work-tag">KyaniteLabs</div>
       <h1>{{ title }}</h1>
       <p>Last updated: June 4, 2026</p>
     </header>
     {{ body|safe }}
-    <footer>
-      <p>KyaniteLabs is operated by <a href="https://puenteworks.com">Simon Gonzalez De Cruz / PuenteWorks</a>.</p>
-      <p>Questions: <a href="mailto:info@kyanitelabs.tech">info@kyanitelabs.tech</a></p>
-    </footer>
+    <p>Questions: <a href="mailto:info@kyanitelabs.tech">info@kyanitelabs.tech</a> · Operated by <a href="https://puenteworks.com">Simon Gonzalez De Cruz / PuenteWorks</a>.</p>
   </main>
+  <footer class="container lab-footer">
+    <a class="brand-mark" href="/">KyaniteLabs</a>
+    <a href="/shop">Support the tools</a>
+    <a href="/magnets">Free resources</a>
+    <a href="/#newsletter">Build Notes</a>
+    <a href="/#contact">Contact</a>
+    <a href="https://github.com/KyaniteLabs">GitHub</a>
+    <a href="https://puenteworks.com">PuenteWorks</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+  </footer>
 </body>
 </html>
 """
@@ -4683,6 +4413,9 @@ def sitemap_xml():
         ("/ai-sitemap.json", "0.7", "weekly"),
         ("/feed.xml", "0.6", "weekly"),
     ]
+    for prefix in ("", "/es"):
+        pages.append((prefix + "/projects", "0.95", "weekly"))
+        pages.extend((prefix + "/projects/" + p["slug"], "0.8", "monthly") for p in PUBLIC_PROJECTS)
     pages.extend((magnet["path"], "0.78", "monthly") for magnet in PUBLIC_MAGNETS)
     pages.extend((f"/shop/tip/{slug}", "0.6", "monthly") for slug in SHOP_TOOLS)
     pages.extend((f"/es/shop/tip/{slug}", "0.6", "monthly") for slug in SHOP_TOOLS)
@@ -4839,6 +4572,7 @@ def ai_sitemap_json():
             }
             for magnet in PUBLIC_MAGNETS
         ],
+        "projectDirectory": f"{CANONICAL_BASE}/projects",
         "publicRepositories": PUBLIC_PROJECTS,
         "founder": {
             "name": "Simon Gonzalez De Cruz",
@@ -4913,7 +4647,7 @@ KyaniteLabs is operated by [Simon Gonzalez De Cruz / PuenteWorks]({PUENTEWORKS_U
 
 ## Kyanite Products and Paid Paths
 
-- Open-source tools: public KyaniteLabs repositories such as Sandrune, Kinocut, Epoch, DialectOS, openglaze, and repo-learning tools.
+- Open-source tools: public KyaniteLabs repositories such as SandRunes, Kinocut, Epoch, DialectOS, openglaze, and repo-learning tools.
 - Implementation and advising: setup, adaptation, integration, docs, training, and handoff that gets Kyanite tools working.
 - Build notes and media: public writing and videos that explain the tools, learning process, and experiments.
 
@@ -4923,7 +4657,7 @@ Expected deliverables depend on scope but may include:
 - Implementation notes, docs, examples, and handoff materials.
 - Advising on architecture, setup, constraints, and next steps.
 
-## Public KyaniteLabs Repositories
+## [Project directory]({CANONICAL_BASE}/projects)
 
 {project_lines}
 
@@ -4968,10 +4702,12 @@ def llms_full_txt():
             f"- URL: {p['url']}",
             *([f"- Source: {p['repo']}"] if p.get("repo") else []),
             f"- Category: {p['tag']}",
-            f"- Language: {p['language']}",
-            f"- Updated: {p['updated']}",
+            f"- Project: {CANONICAL_BASE}{p['path']}",
+            f"- Status: {p['status']}",
+            *([f"- License: {p['license']}"] if p.get("license") else []),
+            *([f"- Hermes catalog: {p['catalog']}"] if p.get("catalog") else []),
             f"- Description: {p['description']}",
-            f"- Proof role: {p['proof_role']}",
+            f"- Example: {p['example']}",
         ])
         for p in PUBLIC_PROJECTS
     )
@@ -5029,7 +4765,7 @@ Parent business and broader consulting home: {PUENTEWORKS_URL}
 - Structured AI sitemap: {CANONICAL_BASE}/ai-sitemap.json
 - RSS feed: {CANONICAL_BASE}/feed.xml
 
-## Public Project Proof
+## Project directory {CANONICAL_BASE}/projects
 
 {project_lines}
 
@@ -5063,7 +4799,6 @@ def blog_index():
     html = render_template_file(
         "blog.html",
         posts=BLOG_POSTS,
-        public_projects=PUBLIC_PROJECTS,
         canonical_base=CANONICAL_BASE,
     )
     return add_hreflang(html, "/blog", "/es/blog")
@@ -5074,7 +4809,6 @@ def blog_index_es():
     html = render_template_file(
         "blog.html",
         posts=BLOG_POSTS_ES,
-        public_projects=PUBLIC_PROJECTS_ES,
         canonical_base=CANONICAL_BASE,
     )
     return spanishify(html, "/blog", "/es/blog")
@@ -5093,6 +4827,7 @@ def blog_post(slug):
         post=post,
         posts=BLOG_POSTS,
         canonical_base=CANONICAL_BASE,
+        es_fallback=False,
     )
     return add_hreflang(html, f"/blog/{slug}", f"/es/blog/{slug}")
 
@@ -5105,13 +4840,15 @@ def blog_post_es(slug):
         if legacy_slug:
             return redirect(f"/es/blog/{legacy_slug}", code=301)
         return "Nota no encontrada", 404
+    es_original = any(original["slug"] == slug for original in BLOG_POSTS_ES_ORIGINALS)
+    es_fallback = slug not in BLOG_COPY_ES and not es_original and not post.get("research_origin_url")
     html = render_template_file(
         "blog-post.html",
         post=post,
         posts=BLOG_POSTS_ES,
         canonical_base=CANONICAL_BASE,
+        es_fallback=es_fallback,
     )
-    es_original = any(original["slug"] == slug for original in BLOG_POSTS_ES_ORIGINALS)
     return spanishify(
         html,
         f"/blog/{slug}",
@@ -5131,17 +4868,18 @@ def contact():
         project = form_text(data, "project")
         if not name or not email or not project:
             return jsonify({"error": "All fields are required"}), 400
+        ref = f"KYA-{secrets.token_hex(4).upper()}"
         msg = EmailMessage()
-        msg["Subject"] = f"KyaniteLabs Contact: {name}"
+        msg["Subject"] = f"KyaniteLabs Contact [{ref}]: {name}"
         msg["From"]    = app.config["SMTP_FROM"]
         msg["To"]      = app.config["CONTACT_TO"]
-        msg.set_content(f"New contact from kyanitelabs.tech\n\nName: {name}\nEmail: {email}\nProject:\n{project}\n")
-        delivery = deliver_form_email("contact", msg, {"name": name, "email": email, "project": project})
-        return jsonify({"ok": True, "delivery": delivery}), 200
+        msg.set_content(f"New contact from kyanitelabs.tech\n\nRef: {ref}\nName: {name}\nEmail: {email}\nProject:\n{project}\n")
+        delivery = deliver_form_email("contact", msg, {"ref": ref, "name": name, "email": email, "project": project})
+        return jsonify({"ok": True, "delivery": delivery, "ref": ref}), 200
     except RequestEntityTooLarge:
         raise
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return _safe_server_error("CONTACT_ERROR", e)
 
 
 @app.route("/api/newsletter/subscribe", methods=["POST"])
@@ -5330,16 +5068,18 @@ def implementation_intake():
         # fields are not visible from this repo, so its payload stays exactly
         # as it was. The requested offer travels in the email and in the local
         # log record instead.
+        ref = f"KYA-{secrets.token_hex(4).upper()}"
         offer_label = INTAKE_OFFERS.get(offer, "")
-        logged = {**payload, "requested_offer": offer}
+        logged = {**payload, "requested_offer": offer, "ref": ref}
         msg = EmailMessage()
         msg["Subject"] = (
-            f"Kyanite Intake [{offer_label}]: {name}" if offer_label else f"Kyanite Implementation Intake: {name}"
+            f"Kyanite Intake [{offer_label}] [{ref}]: {name}" if offer_label else f"Kyanite Implementation Intake [{ref}]: {name}"
         )
         msg["From"] = app.config["SMTP_FROM"]
         msg["To"] = app.config["CONTACT_TO"]
         msg.set_content(f"""New Kyanite implementation intake
 
+Ref: {ref}
 Offer: {offer_label or "Implementation help (no offer named)"}
 Name: {name}
 Email: {email}
@@ -5359,13 +5099,13 @@ Desired outcome:
 """)
         delivery = deliver_form_email("implementation_intake", msg, logged)
 
-        return jsonify({"ok": True, "message": "Implementation intake received", "delivery": delivery}), 200
+        return jsonify({"ok": True, "message": "Implementation intake received", "delivery": delivery, "ref": ref}), 200
     except RequestEntityTooLarge:
         raise
     except subprocess.CalledProcessError as e:
-        return jsonify({"error": f"Failed to save intake: {e.stderr or e.stdout or str(e)}"}), 500
+        return _safe_server_error("INTAKE_WORKER_ERROR", e)
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return _safe_server_error("INTAKE_ERROR", e)
 
 
 COMING_SOON = """<!DOCTYPE html>
@@ -5373,10 +5113,12 @@ COMING_SOON = """<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#05070b">
   <title>Shop — KyaniteLabs</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root { --bg: #08080c; --surface: #0f0f15; --surface2: #16161f; --border: #1e1e2e; --text: #e2e2ec; --muted: #8f90a6; --accent: #78d9e7; --accent2: #e8b86f; --green: #34d399; --body-font: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; --display-font: 'Space Grotesk', system-ui, sans-serif; }
+    :root { --bg: #08080c; --surface: #0f0f15; --surface2: #16161f; --border: #1e1e2e; --text: #e2e2ec; --muted: #8f90a6; --accent: #78d9e7; --accent2: #e8b86f; --green: #34d399; --body-font: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; --display-font: 'Chakra Petch', system-ui, sans-serif; }
     body { font-family: var(--body-font); background: var(--bg); color: var(--text); min-height: 100dvh; display: flex; align-items: center; justify-content: center; }
     .wrap { text-align: center; padding: 2rem; max-width: 480px; }
     .status-tile { width: 76px; height: 76px; display: grid; place-items: center; margin: 0 auto 1.5rem; border: 1px solid rgba(120,217,231,0.35); border-radius: 20px; background: linear-gradient(145deg, rgba(120,217,231,0.14), rgba(232,184,111,0.08)); font-family: var(--display-font); font-size: 1rem; font-weight: 800; letter-spacing: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,0.14); }
@@ -5461,7 +5203,7 @@ def shop_es():
     html = render_template_file(
         "shop.html",
         products=PUBLISHED_PRODUCTS_ES,
-        tools=SHOP_TOOLS,
+        tools=SHOP_TOOLS_ES,
         KOFI_URL=app.config["KOFI_URL"],
         SPONSORS_URL=SPONSORS_URL,
     )
@@ -5470,6 +5212,13 @@ def shop_es():
 
 @app.route("/shop/tip/<slug>")
 def shop_tip(slug):
+    key = PROJECT_KEYS.get(slug.casefold())
+    if key in SHOP_TOOLS and key != slug:
+        return redirect(request.path.rsplit("/", 1)[0] + "/" + key, code=301)
+    if slug == "achiote-food-memory-researcher":
+        return redirect("/projects/achiote", code=301)
+    if key and key not in SHOP_TOOLS:
+        return redirect("/projects/" + key, code=301)
     tool = SHOP_TOOLS.get(slug)
     if not tool:
         return "Tool not found", 404
@@ -5484,7 +5233,14 @@ def shop_tip(slug):
 
 @app.route("/es/shop/tip/<slug>")
 def shop_tip_es(slug):
-    tool = SHOP_TOOLS.get(slug)
+    key = PROJECT_KEYS.get(slug.casefold())
+    if key in SHOP_TOOLS and key != slug:
+        return redirect(request.path.rsplit("/", 1)[0] + "/" + key, code=301)
+    if slug == "achiote-food-memory-researcher":
+        return redirect("/es/projects/achiote", code=301)
+    if key and key not in SHOP_TOOLS_ES:
+        return redirect("/es/projects/" + key, code=301)
+    tool = SHOP_TOOLS_ES.get(slug)
     if not tool:
         return "Herramienta no encontrada", 404
     html = render_template_file(
@@ -5583,8 +5339,7 @@ def kofi_webhook():
     except RequestEntityTooLarge:
         raise
     except Exception as e:
-        print(f"[KOFI-WH] Error: {e}")
-        return jsonify({"error": str(e)}), 500
+        return _safe_server_error("KOFI_WEBHOOK_ERROR", e)
 
 
 def _resolve_product_slug(product_id):
@@ -5629,7 +5384,7 @@ def sales_stats():
         conn.close()
         return jsonify({"sales": [dict(r) for r in rows], "total_sales": total_sales, "total_revenue": total_revenue})
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return _safe_server_error("SALES_STATS_ERROR", e)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -5829,7 +5584,7 @@ def cerafica_checkout():
 
         return cerafica_cors_response({"session_url": session["url"], "session_id": session["id"]})
     except Exception as e:
-        return cerafica_cors_response({"error": str(e)}, 500)
+        return _safe_server_error("CERAFICA_CHECKOUT_ERROR", e, cors=True)
 
 
 @app.route("/api/cerafica/webhook", methods=["POST", "OPTIONS"])
@@ -5991,7 +5746,7 @@ def cerafica_orders():
         conn.close()
         return jsonify({"orders": [dict(r) for r in rows]})
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return _safe_server_error("CERAFICA_ORDERS_ERROR", e)
 
 
 
@@ -6170,7 +5925,7 @@ def join_waitlist():
         conn.close()
         return jsonify({"ok": True, "message": "You're on the list. We'll notify you when this piece is available."})
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return _safe_server_error("WAITLIST_JOIN_ERROR", e)
 
 
 
@@ -6196,7 +5951,7 @@ def list_waitlist():
             ]
         })
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return _safe_server_error("WAITLIST_LIST_ERROR", e)
 
 
 
@@ -6255,7 +6010,7 @@ Cerafica — Long Beach, CA
         conn.close()
         return jsonify({"ok": True, "notified": sent, "total": len(emails)})
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return _safe_server_error("WAITLIST_NOTIFY_ERROR", e)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -6282,7 +6037,7 @@ def notify_shipped(order_id):
             return error
         return jsonify({"ok": True, "message": "Shipping notification sent."})
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return _safe_server_error("ORDER_SHIPPED_ERROR", e)
 
 
 @app.route("/api/cerafica/orders/<int:order_id>/request-ugc", methods=["POST"])
@@ -6298,7 +6053,7 @@ def request_ugc(order_id):
             return error
         return jsonify({"ok": True, "message": "UGC request sent."})
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return _safe_server_error("ORDER_UGC_ERROR", e)
 
 
 
@@ -6382,7 +6137,7 @@ def generate_blog():
         finally:
             conn.close()
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return _safe_server_error("BLOG_GENERATE_ERROR", e)
 
     return jsonify({
         "ok": True,
@@ -6442,7 +6197,7 @@ def list_blog_posts():
             ]
         })
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return _safe_server_error("BLOG_LIST_ERROR", e)
 
 @app.route("/api/cerafica/content/blog-posts/<slug>/html", methods=["GET"])
 def get_blog_html(slug):
@@ -6457,7 +6212,7 @@ def get_blog_html(slug):
             return jsonify({"error": "Not found"}), 404
         return row[0], 200, {"Content-Type": "text/html"}
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        return _safe_server_error("BLOG_HTML_ERROR", e)
 
 # ─── Init ────────────────────────────────────────────────────────────────────
 

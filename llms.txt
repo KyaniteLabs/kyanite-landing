@@ -1,24 +1,38 @@
 # Kyanite Labs
 
-> Kyanite Labs builds local-first tools and agent workflows for people who want useful software with evidence, guardrails, and recoverable operations.
+> Kyanite Labs builds local-first tools, Hermes Agent plugins, creative software, and reproducible benchmarks with evidence, guardrails, and recoverable operations.
 
 ## Public hub
 
-Kyanite Labs is the public organization landing surface at https://kyanitelabs.tech/. The source repository is `kyanite-landing`.
+- Home: https://kyanitelabs.tech/
+- Project directory (EN / ES): https://kyanitelabs.tech/projects · https://kyanitelabs.tech/es/projects
+- Live agent brief: https://kyanitelabs.tech/llms.txt
+- Full catalog & notes: https://kyanitelabs.tech/llms-full.txt
+- Structured inventory: https://kyanitelabs.tech/ai-sitemap.json
+- Source repository: https://github.com/KyaniteLabs/kyanite-landing
 
-## Products and tools
+## Featured tools and public projects
 
-- Sandrune: Apple Silicon Linux LLM inference via Vulkan llama.cpp tuned for Mesa Honeykrisp (1-bit Q1_0 popcount kernels, MoE batching, zero-bounce 16 GB loading, MIT) — https://github.com/KyaniteLabs/sandrune
-- Kinocut: guardrailed local-first video editing MCP server, Python library, and CLI — https://kinocut.dev/
-- TasteCheck: evidence-backed frontend taste and ship-gate toolkit — https://github.com/KyaniteLabs/tastecheck
-- CheckYourself: local-first completion-evidence review for AI-built apps — https://github.com/KyaniteLabs/checkyourself
-- ComplyOS: L&D compliance and learning-operations MCP server — https://github.com/KyaniteLabs/complyos
-- DialectOS: Spanish dialect localization MCP server, CLI, and QA toolkit — https://github.com/KyaniteLabs/DialectOS
-- Achiote: food-memory reconstruction MCP server, CLI, and HTTP API — https://github.com/KyaniteLabs/achiote-icm
+- SandRunes: local Vulkan LLM inference for Apple Silicon Linux — https://github.com/KyaniteLabs/SandRunes
+- Kinocut: guardrailed local video editing MCP server, CLI, and Hermes plugin — https://kinocut.dev/
+- DialectOS: Spanish dialect localization MCP server and CLI for 25 regional varieties — https://kyanitelabs.github.io/DialectOS/
+- TasteCheck: evidence-backed frontend design review and ship-gate toolkit — https://kyanitelabs.github.io/tastecheck/
+- Iolite: interactive 3D LLM comparison observatory, model router, and Hermes plugin — https://viz.kyanitelabs.tech/
+- OpenGlaze: ceramic glaze chemistry calculator and recipe tool — https://kyanitelabs.github.io/openglaze/
+- Epoch: project duration, cost, and schedule-risk estimation MCP and Hermes plugin — https://github.com/KyaniteLabs/Epoch
+- AG4TE: Hermes Desktop Git-history strata digger and co-change analysis tool — https://github.com/KyaniteLabs/ag4te
+- CheckYourself: read-only completion-evidence inspection for AI-built apps — https://kyanitelabs.github.io/checkyourself/
+- UNBL0CK: unified queue for blocked agent prompts, approvals, and Kanban cards — https://github.com/KyaniteLabs/unbl0ck
+- Selenite: friction review for agent workflows and Hermes plugin — https://github.com/KyaniteLabs/selenite
+- Elixis: source-backed pattern synthesis for brand, naming, and design systems — https://kyanitelabs.github.io/Elixis/
+- Achiote: culinary memory research MCP server and workflow — https://github.com/KyaniteLabs/Achiote
+- Innerscape: personal journal, check-ins, and built-in Unstuck Coach Hermes plugin (web demo: https://unstuck.kyanitelabs.tech/) — https://github.com/KyaniteLabs/Innerscape
+
+See https://kyanitelabs.tech/projects for the complete deduplicated directory, including preview tools and reproducible research studies.
 
 ## Agent discovery
 
-Use the linked product repositories for canonical installation commands, release facts, tool counts, and safety boundaries. This hub does not invent package commands or pricing where the product source does not publish them.
+Use the linked product repositories for canonical installation commands, release facts, tool counts, and safety boundaries. This file stays synced with the curated catalog in `templates/portfolio.json`.
 
 ## Verify
 
@@ -28,4 +42,4 @@ curl -fsSL https://kyanitelabs.tech/llms.txt
 
 ## Keywords
 
-Kyanite Labs, local-first software, MCP servers, AI agent tools, evidence-backed workflows, guardrails, recoverable operations
+Kyanite Labs, local-first software, MCP servers, Hermes Agent plugins, AI agent tools, evidence-backed workflows, guardrails, recoverable operations

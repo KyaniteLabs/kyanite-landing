@@ -1,5 +1,7 @@
 (function() {
   function setMenuState(button, menu, open) {
+    var es = document.documentElement.lang === "es";
+    button.setAttribute("aria-label", open ? (es ? "Cerrar menú" : "Close menu") : (es ? "Abrir menú" : "Open menu"));
     button.setAttribute("aria-expanded", String(open));
     menu.setAttribute("aria-hidden", String(!open));
     menu.classList.toggle("open", open);
@@ -25,7 +27,7 @@
 
     menu.className = "mobile-menu";
     menu.id = menuId;
-    menu.setAttribute("aria-hidden", "true");
+    setMenuState(button, menu, false);
 
     Array.prototype.forEach.call(links.querySelectorAll("a"), function(link) {
       var clone = link.cloneNode(true);
@@ -40,7 +42,10 @@
     });
 
     document.addEventListener("keydown", function(event) {
-      if (event.key === "Escape") setMenuState(button, menu, false);
+      if (event.key === "Escape" && menu.classList.contains("open")) {
+        setMenuState(button, menu, false);
+        button.focus();
+      }
     });
 
     nav.appendChild(button);
